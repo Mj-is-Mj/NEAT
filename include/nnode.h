@@ -36,10 +36,6 @@ namespace NEAT {
 		BIAS = 3
 	};
 
-	enum functype {
-		SIGMOID = 0
-	};
-
 	class Link;
 	
 	class Network;

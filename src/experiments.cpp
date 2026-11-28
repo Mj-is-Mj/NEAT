@@ -1318,7 +1318,6 @@ double CartPole::evalNet(Network *net,int thresh)
       //Activate the net
       //If it loops, exit returning only fitness of 1 step
       if (!(net->activate())) return 1.0;
-      
       output=(*(net->outputs.begin()))->activation;
       
       performAction(output,steps);

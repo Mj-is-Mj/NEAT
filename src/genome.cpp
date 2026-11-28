@@ -663,9 +663,14 @@ Network *Genome::genesis(int id) {
 	for(curnode=nodes.begin();curnode!=nodes.end();++curnode) {
 		newnode=new NNode((*curnode)->type,(*curnode)->node_id);
 
-		//Derive the node parameters from the trait pointed to
+		// Derive the node parameters from the trait pointed to
 		curtrait=(*curnode)->nodetrait;
 		newnode->derive_trait(curtrait);
+
+		// I don't fully understand why there isn't a more proper copy constructure
+		// used above, but I'll just copy the ftype manually to avoid
+		// accidentally modifying additional behaviour. 
+		newnode->ftype = (*curnode)->ftype;
 
 		//Check for input or output designation of node
 		if (((*curnode)->gen_node_label)==INPUT) 
@@ -1522,6 +1527,22 @@ bool Genome::mutate_add_node(std::vector<Innovation*> &innovs,int &curnode_id,do
 			done=true;
 		}
 		else ++theinnov;
+	}
+
+	// Assign an activation function to the node
+	if (NEAT::activation_weight_sum != 0) {
+		int rem_weight = rand() % NEAT::activation_weight_sum;
+		for (unsigned int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i) {
+			rem_weight -= NEAT::activation_weights[i];
+			if (rem_weight < 0) {
+				newnode->ftype = (NEAT::functype)i;
+				break;
+			};
+		}
+	}
+	else {
+		// Activation already defaults to the default activation function.
+		// Could introduce a paramter to override the default, but nah
 	}
 
 	//Now add the new NNode and new Genes to the Genome

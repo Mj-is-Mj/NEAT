@@ -18,6 +18,8 @@
 #include <fstream>
 #include <cmath>
 #include <cstring>
+#include <iostream>
+#include <sstream>
 
 double NEAT::trait_param_mut_prob = 0;
 double NEAT::trait_mutation_power = 0; // Power of mutation on a signle trait param 
@@ -52,6 +54,9 @@ int NEAT::newlink_tries = 0;  // Number of tries mutate_add_link will attempt to
 int NEAT::print_every = 0; // Tells to print population to file every n generations 
 int NEAT::babies_stolen = 0; // The number of babies to siphen off to the champions 
 int NEAT::num_runs = 0;
+int NEAT::activation_weights[NEAT::functype::ACTIVATION_TYPE_COUNT] = {0};
+int NEAT::activation_weight_sum = 0;
+
 //MRandomR250 NEAT::NEATRandGen = MRandomR250(Platform::getRealMilliseconds()); // Random number generator; can pass seed value as argument here
 //MRandomR250 NEAT::NEATRandGen = MRandomR250();
 
@@ -151,232 +156,125 @@ bool NEAT::load_neat_params(const char *filename, bool output) {
         printf("\n\nNEAT READING IN %s\n\n", filename);
     }
 
-    paramFile>>curword;
-    paramFile>>NEAT::trait_param_mut_prob;
+    std::string line_str;
+    while (std::getline(paramFile, line_str)) {
+        // Skip empty
+        if (line_str.empty())
+            continue;
+        // Skip comments (why not)
+        if (line_str[0] == '#')
+            continue;
+        
+        std::stringstream line_ss(line_str);
 
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::trait_param_mut_prob = atof(curword);
-    //curwordnum += 2;
+        line_ss >> curword;
 
-    paramFile>>curword;
-    paramFile>>NEAT::trait_mutation_power;
+        #define streql(a,b) (0 == strcmp(a,b))
+   
+        // Load paramters (most are just simple one-value paramters)
+        if (streql(curword, "trait_param_mut_prob"))
+            line_ss >> NEAT::trait_param_mut_prob;
+        else if (streql(curword, "trait_mutation_power"))
+            line_ss >> NEAT::trait_mutation_power;
+        else if (streql(curword, "linktrait_mut_sig"))
+            line_ss >> NEAT::linktrait_mut_sig;
+        else if (streql(curword, "nodetrait_mut_sig"))
+            line_ss >> NEAT::nodetrait_mut_sig;
+        else if (streql(curword, "weight_mut_power"))
+            line_ss >> NEAT::weight_mut_power;
+        else if (streql(curword, "recur_prob"))
+            line_ss >> NEAT::recur_prob;
+        else if (streql(curword, "disjoint_coeff"))
+            line_ss >> NEAT::disjoint_coeff;
+        else if (streql(curword, "excess_coeff"))
+            line_ss >> NEAT::excess_coeff;
+        else if (streql(curword, "mutdiff_coeff"))
+            line_ss >> NEAT::mutdiff_coeff;
+        else if (streql(curword, "compat_thresh"))
+            line_ss >> NEAT::compat_threshold;
+        else if (streql(curword, "age_significance"))
+            line_ss >> NEAT::age_significance;
+        else if (streql(curword, "survival_thresh"))
+            line_ss >> NEAT::survival_thresh;
+        else if (streql(curword, "mutate_only_prob"))
+            line_ss >> NEAT::mutate_only_prob;
+        else if (streql(curword, "mutate_random_trait_prob"))
+            line_ss >> NEAT::mutate_random_trait_prob;
+        else if (streql(curword, "mutate_link_trait_prob"))
+            line_ss >> NEAT::mutate_link_trait_prob;
+        else if (streql(curword, "mutate_node_trait_prob"))
+            line_ss >> NEAT::mutate_node_trait_prob;
+        else if (streql(curword, "mutate_link_weights_prob"))
+            line_ss >> NEAT::mutate_link_weights_prob;
+        else if (streql(curword, "mutate_toggle_enable_prob"))
+            line_ss >> NEAT::mutate_toggle_enable_prob;
+        else if (streql(curword, "mutate_gene_reenable_prob"))
+            line_ss >> NEAT::mutate_gene_reenable_prob;
+        else if (streql(curword, "mutate_add_node_prob"))
+            line_ss >> NEAT::mutate_add_node_prob;
+        else if (streql(curword, "mutate_add_link_prob"))
+            line_ss >> NEAT::mutate_add_link_prob;
+        else if (streql(curword, "interspecies_mate_rate"))
+            line_ss >> NEAT::interspecies_mate_rate;
+        else if (streql(curword, "mate_multipoint_prob"))
+            line_ss >> NEAT::mate_multipoint_prob;
+        else if (streql(curword, "mate_multipoint_avg_prob"))
+            line_ss >> NEAT::mate_multipoint_avg_prob;
+        else if (streql(curword, "mate_singlepoint_prob"))
+            line_ss >> NEAT::mate_singlepoint_prob;
+        else if (streql(curword, "mate_only_prob"))
+            line_ss >> NEAT::mate_only_prob;
+        else if (streql(curword, "recur_only_prob"))
+            line_ss >> NEAT::recur_only_prob;
+        else if (streql(curword, "pop_size"))
+            line_ss >> NEAT::pop_size;
+        else if (streql(curword, "dropoff_age"))
+            line_ss >> NEAT::dropoff_age;
+        else if (streql(curword, "newlink_tries"))
+            line_ss >> NEAT::newlink_tries;
+        else if (streql(curword, "print_every"))
+            line_ss >> NEAT::print_every;
+        else if (streql(curword, "babies_stolen"))
+            line_ss >> NEAT::babies_stolen;
+        else if (streql(curword, "num_runs"))
+            line_ss >> NEAT::num_runs;
+        // Load activation weights
+        else if (streql(curword, "activation_weights")) {
+            char active_func[16] = {0};
+            int latest_weight = 0;
 
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::trait_mutation_power = atof(curword);
-    //curwordnum += 2;
+            while (line_ss >> active_func >> latest_weight) {
+                // Skip zero and negative weights
+                if (latest_weight <= 0) continue;
 
-    paramFile>>curword;
-    paramFile>>NEAT::linktrait_mut_sig;
+                for (int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i) {
+                    if (streql(active_func, NEAT::funcnames[i].shorthand)) {
+                        NEAT::activation_weights[i] = latest_weight;
+                        NEAT::activation_weight_sum += latest_weight;
+                        latest_weight = 0;
+                        break;
+                    }
+                }
+                // If failed
+                if (latest_weight != 0)
+                    std::cout << "Unknown activation function type: " << active_func << std::endl;
+            }
+        }
+        else {
+            std::cout << "Unknown parameter: " << curword << std::endl;
+        }
 
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::linktrait_mut_sig = atof(curword);
-    //curwordnum += 2;
+        #undef streql
+    }
 
-    paramFile>>curword;
-    paramFile>>NEAT::nodetrait_mut_sig;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::nodetrait_mut_sig = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::weight_mut_power;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::weight_mut_power = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::recur_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::recur_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::disjoint_coeff;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::disjoint_coeff = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::excess_coeff;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::excess_coeff = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutdiff_coeff;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutdiff_coeff = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::compat_threshold;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::compat_threshold = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::age_significance;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::age_significance = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::survival_thresh;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::survival_thresh = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_only_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_only_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_random_trait_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_random_trait_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_link_trait_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_link_trait_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_node_trait_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_node_trait_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_link_weights_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_link_weights_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_toggle_enable_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_toggle_enable_prob = atof(curword);
-    //curwordnum += 2;
 
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_gene_reenable_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_gene_reenable_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_add_node_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_add_node_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mutate_add_link_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mutate_add_link_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::interspecies_mate_rate;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::interspecies_mate_rate = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mate_multipoint_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mate_multipoint_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mate_multipoint_avg_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mate_multipoint_avg_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mate_singlepoint_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mate_singlepoint_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::mate_only_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::mate_only_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::recur_only_prob;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::recur_only_prob = atof(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::pop_size;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::pop_size = atoi(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::dropoff_age;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::dropoff_age = atoi(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::newlink_tries;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::newlink_tries = atoi(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::print_every;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::print_every = atoi(curword);
-    //curwordnum += 2;
-    
-    paramFile>>curword;
-    paramFile>>NEAT::babies_stolen;
-    
-    //strcpy(curword, getUnit(filestring, curwordnum, delimiters));
-    //NEAT::babies_stolen = atoi(curword);
-    //curwordnum += 2;
 
-    paramFile>>curword;
-    paramFile>>NEAT::num_runs;
+    // Use default activation if no weights specified
+    if (NEAT::activation_weight_sum == 0)
+        NEAT::activation_weights[NEAT::DEFAULT_ACTIVATION] = 1;
+    // Note: If `activation_weight_sum == 0`, then NEAT::DEFAULT_ACTIVATION will be
+    // used directly, so the above code is only for displaying to the user that this
+    // is the only activation being used, and modifying it will *not* change any behaviour. 
     
 
     if(output) {
@@ -413,6 +311,10 @@ bool NEAT::load_neat_params(const char *filename, bool output) {
 	    printf("print_every=%d\n",print_every);
 	    printf("babies_stolen=%d\n",babies_stolen);
 	    printf("num_runs=%d\n",num_runs);
+        printf("activation_weights={\n");
+        for (int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i)
+            printf("%16s: %d,\n", NEAT::funcnames[i].full, NEAT::activation_weights[i]);
+        printf("}\n");
     }
 
 	paramFile.close();
@@ -474,6 +376,36 @@ double NEAT::fsigmoid(double activesum,double slope,double constant) {
 
 	//NON-SHIFTED STEEPENED
 	return (1/(1+(exp(-(slope*activesum))))); //Compressed
+}
+
+NEAT::funcname NEAT::funcnames[] = {
+    {"Linear", "LIN"},
+    {"Sigmoid", "SIG"},
+    {"Tanh", "TAN"},
+    {"Binary Step", "BIN"},
+    {"ReLU", "RLU"},
+    {"Leaky ReLU", "LRL"},
+};
+
+static_assert(sizeof(NEAT::funcnames) / sizeof(NEAT::funcname) == NEAT::functype::ACTIVATION_TYPE_COUNT, "All activation functions must have names");
+
+double NEAT::tanh(double x) { double px=exp(x), nx=exp(-x); return (px-nx) / (px+nx); }
+
+double NEAT::activate(double x, functype a) {
+    switch (a) {
+        case BINARY:
+            return binary(x);
+        case RELU:
+            return relu(x);
+        case LEAKY_RELU:
+            return leaky_relu(x, 0.1);
+        case SIGMOID:
+            return fsigmoid(x,4.924273, 2.4621365); //Sigmoidal activation- see comments under fsigmoid
+        case TANH:
+            return tanh(x);
+        default:
+            return x;
+    }
 }
 
 double NEAT::oldhebbian(double weight, double maxweight, double active_in, double active_out, double hebb_rate, double pre_rate, double post_rate) {

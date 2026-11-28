@@ -235,8 +235,7 @@ bool Network::activate() {
 					}
 					else {
 						//Now run the net activation through an activation function
-						if ((*curnode)->ftype==SIGMOID)
-							(*curnode)->activation=NEAT::fsigmoid((*curnode)->activesum,4.924273,2.4621365);  //Sigmoidal activation- see comments under fsigmoid
+						(*curnode)->activation = NEAT::activate((*curnode)->activesum, (*curnode)->ftype);				
 					}
 					//cout<<(*curnode)->activation<<endl;
 

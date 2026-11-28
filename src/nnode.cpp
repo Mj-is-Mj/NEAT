@@ -28,7 +28,7 @@ NNode::NNode(nodetype ntype,int nodeid) {
 	type=ntype; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=nodeid;
-	ftype=SIGMOID;
+	ftype=DEFAULT_ACTIVATION;
 	nodetrait=0;
 	gen_node_label=HIDDEN;
 	dup=0;
@@ -48,7 +48,7 @@ NNode::NNode(nodetype ntype,int nodeid, nodeplace placement) {
 	type=ntype; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=nodeid;
-	ftype=SIGMOID;
+	ftype=DEFAULT_ACTIVATION;
 	nodetrait=0;
 	gen_node_label=placement;
 	dup=0;
@@ -60,6 +60,7 @@ NNode::NNode(nodetype ntype,int nodeid, nodeplace placement) {
 
 NNode::NNode(NNode *n,Trait *t) {
 	active_flag=false;
+	activesum=0; // Added by Mj, not sure why this wasn't set to 0
 	activation=0;
 	output=0;
 	last_activation=0;
@@ -67,7 +68,7 @@ NNode::NNode(NNode *n,Trait *t) {
 	type=n->type; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=n->node_id;
-	ftype=SIGMOID;
+	ftype=n->ftype;
 	nodetrait=0;
 	gen_node_label=n->gen_node_label;
 	dup=0;
@@ -103,6 +104,39 @@ NNode::NNode (const char *argline, std::vector<Trait*> &traits) {
 
     int nodety, nodepl;
     ss >> node_id >> traitnum >> nodety >> nodepl;
+
+	char aftypestr[8] = {0};
+
+	// Use default if no activation function provided	
+	if (!(ss >> aftypestr)) {
+		ftype = NEAT::DEFAULT_ACTIVATION;
+	}
+	// Otherwise, get corresponding activation
+	else {
+		#define streql(a,b) (0 == strcmp(a,b))
+
+		// Find activation ID
+		int aftype = -1;
+		for (int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i) {
+			if (streql(aftypestr, NEAT::funcnames[i].shorthand)) {
+				aftype = i;
+				break;
+			}
+		}
+
+		// If invalid, exit
+		if (aftype < 0) {
+			std::cout << "Unknown activation function type: " << aftypestr << std::endl;
+			std::cout << "See `NEAT::funcnames` for list of fullnames and shorthands" << std::endl;
+			exit(1);
+		}
+
+		// Set activation function type
+		ftype = (NEAT::functype)aftype;
+
+		#undef streql
+	}
+	
     type = (nodetype)nodety;
     gen_node_label = (nodeplace)nodepl;
 
@@ -368,7 +402,10 @@ void NNode::print_to_file(std::ofstream &outFile) {
   if (nodetrait!=0) outFile<<nodetrait->trait_id<<" ";
   else outFile<<"0 ";
   outFile<<type<<" ";
-  outFile<<gen_node_label<<std::endl;
+  outFile<<gen_node_label << " ";
+  outFile<<NEAT::funcnames[ftype].shorthand;
+  
+  outFile<<std::endl;
 }
 
 
