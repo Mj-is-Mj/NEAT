@@ -52,9 +52,12 @@ CMakeLists.txt  : cmake file for cross-platform make (use http://www.cmake.org/)
 README.md       : This file
 LICENSE         : The Apache License Version 2.0 which describes the terms for the release of this package
 
-experiments.cpp : Sample experiments code
-experiments.h
-gen_*           : A printout of a generation- produced by generational NEAT
+cartpole.cpp    : Cart-pole logic and evaluation functions
+cartpole.h
+debug.h         : Macros for control over debugging level
+exp_*           : Default output directories for experiments
+exputil.cpp     : Experiments utility code
+exputil.h
 gene.cpp        : Gene class definitions
 gene.h
 genome.cpp      : Genome class definitions
@@ -73,6 +76,8 @@ nnode.cpp       : NNode class definitions
 nnode.h
 organism.cpp    : Organism class definitions
 organism.h
+path.cpp        : Filesystem/filepath related utility
+path.h
 p2mpar3bare.ne  : Sample parameter file
 p2nv.ne         : Parameter file for non-markov double pole balancing
 p2test.ne       : Sample parameter file
@@ -91,12 +96,18 @@ statout         : Stat file output after some experiments
 test.ne         : Sample parameter file
 trait.cpp       : Trait class definitions
 trait.h
+xor.cpp         : XOR evaluation function
+xor.h
 xorstartgenes   : Start genes for XOR experiment
 ```
 
 Installation
 ------------
 
+To compile the NEAT code just run `$ cmake -B build && cmake --build build`. 
+This will create binaries in the `./build` directory. 
+
+OUTDATED, BUT MAY BE FIXED LATER:
 
 To compile the NEAT code just run `$ make`, and this wil create the `./build` folder 
 containing all the compiling objects and the `neat` executable.

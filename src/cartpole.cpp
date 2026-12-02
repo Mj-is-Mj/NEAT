@@ -1,10 +1,9 @@
 #include "cartpole.h"
+#include "debug.h"
 
 #include <cassert>
 #include <cmath>
 #include <iostream>
-
-#define NO_SCREEN_OUT
 
 
 //       cart_and_pole() was take directly from the pole simulator written
@@ -145,9 +144,7 @@ bool pole1_evaluate(NEAT::Organism *org, void* _) {
     // Try to balance a pole now
     org->fitness = go_cart(net,MAX_STEPS /*,thresh*/);
 
-    #ifndef NO_SCREEN_OUT
-        std::cout << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness << std::endl;
-    #endif
+    DEBUG3(std::cout << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness << std::endl);
 
     // Decide if its a winner
     if (org->fitness>=MAX_STEPS) { 
@@ -178,26 +175,24 @@ bool pole2_evaluate(NEAT::Organism *org, void* _thecart) {
     org->fitness = thecart->evalNet(net);
     assert(!std::isnan(org->fitness));
 
-#ifndef NO_SCREEN_OUT
     if (org->pop_champ_child)
-        std::cout << " <<DUPLICATE OF CHAMPION>> ";
+        DEBUG3(std::cout << " <<DUPLICATE OF CHAMPION>> ");
 
     //Output to screen
-    std::cout << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness;
-    std::cout << " (" << (org->gnome)->genes.size();
-    std::cout << " / " << (org->gnome)->nodes.size() << ")";
-    std::cout << "     ";
-    if (org->mut_struct_baby) std::cout << " [struct]";
-    if (org->mate_baby) std::cout << " [mate]";
-    std::cout << std::endl;
-#endif
+    DEBUG3(std::cout << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness);
+    DEBUG3(std::cout << " (" << (org->gnome)->genes.size());
+    DEBUG3(std::cout << " / " << (org->gnome)->nodes.size() << ")");
+    DEBUG3(std::cout << "     ");
+    if (org->mut_struct_baby) DEBUG3(std::cout << " [struct]");
+    if (org->mate_baby) DEBUG3(std::cout << " [mate]");
+    DEBUG3(std::cout << std::endl);
 
     if ((!(thecart->generalization_test))&&(!(thecart->nmarkov_long)))
         if (org->pop_champ_child) {
-            std::cout << org->gnome << std::endl;
+            DEBUG3(std::cout << org->gnome << std::endl);
             //DEBUG CHECK
             if (org->high_fit>org->fitness) {
-                std::cout << "ALERT: ORGANISM DAMAGED" << std::endl;
+                DEBUG0(std::cerr << "ALERT: ORGANISM DAMAGED" << std::endl);
                 print_Genome_tofile(org->gnome,"failure_champ_genome");
                 std::cin >> pause;
             }
@@ -263,12 +258,12 @@ bool pole2_secondary_evaluate(NEAT::Organism *org, void* _thecart) {
 
   // Evaluate for 100k steps
   if (!pole2_evaluate(org, thecart)) {
-    std::cout << "The champ failed the 100,000 test :(" << std::endl;
-    std::cout << "made score " << org->fitness << std::endl;
+    DEBUG1(std::cout << "The champ failed the 100,000 test :(" << std::endl);
+    DEBUG1(std::cout << "made score " << org->fitness << std::endl);
     org->fitness = old_fitness;
     return false;
   }
-  std::cout << "The champ passed the 100,000 test!" << std::endl;
+  DEBUG1(std::cout << "The champ passed the 100,000 test!" << std::endl);
 
 
   // If passed, use generalization test
@@ -293,11 +288,11 @@ bool pole2_secondary_evaluate(NEAT::Organism *org, void* _thecart) {
     thecart->state[5] = 0.0;
 
     // Display initial state
-    std::cout << "On combo "
+    DEBUG3(std::cout << "On combo "
       << thecart->state[0] << " "
       << thecart->state[1] << " "
       << thecart->state[2] << " "
-      << thecart->state[3] << std::endl;
+      << thecart->state[3] << std::endl);
 
     org->net->flush();
 
@@ -308,13 +303,13 @@ bool pole2_secondary_evaluate(NEAT::Organism *org, void* _thecart) {
 
   // Check if passed generalization test
   if (score < 200) {
-    std::cout << "The champ couldn't generalize (score = " << score << " / 256, 200 needed)" << std::endl;
+    DEBUG2(std::cout << "The champ couldn't generalize (score = " << score << " / 256, 200 needed)" << std::endl);
     org->fitness = old_fitness;
     return false;
   }
 
   // Passed, so set as winner and return true
-  std::cout << "The champ passed! (score = " << score << " / 625, 200 needed)" << std::endl;
+  DEBUG1(std::cout << "The champ passed! (score = " << score << " / 625, 200 needed)" << std::endl);
   org->winner = true;
   org->fitness = old_fitness;
   return true;
@@ -444,7 +439,7 @@ double CartPole::evalNet(NEAT::Network *net)
      if ((steps>100)&&(!nmarkov_long)) {
 
         jiggletotal=0;
-        std::cout << "step " << steps-99-2 << " to step " << steps-2 << std::endl;
+        DEBUG3(std::cout << "step " << steps-99-2 << " to step " << steps-2 << std::endl);
         // Adjust for array bounds and count
         for (count=steps-99-2;count<=steps-2;count++)
             jiggletotal+=jigglestep[count];
@@ -457,9 +452,7 @@ double CartPole::evalNet(NEAT::Network *net)
         else 
             nmarkov_fitness=(0.1*(((double) balanced_sum)/1000.0));
 
-        #ifndef NO_SCREEN_OUT
-        std::cout << "Balanced:    " << balanced_sum << " jiggle: " << jiggletotal << " ***" << std::endl;
-        #endif
+        DEBUG3(std::cout << "Balanced:    " << balanced_sum << " jiggle: " << jiggletotal << " ***" << std::endl);
 
          return nmarkov_fitness;
      }
@@ -506,8 +499,8 @@ void CartPole::init(bool randomize)
 
     //}
   if(first_time){
-    std::cout << "Initial Long pole angle = %f\n" << state[2] << std::endl;
-    std::cout << "Initial Short pole length = %f\n" << LENGTH_2 << std::endl;
+    DEBUG3(std::cout << "Initial Long pole angle = %f\n" << state[2] << std::endl);
+    DEBUG3(std::cout << "Initial Short pole length = %f\n" << LENGTH_2 << std::endl);
     first_time = 0;
   }
 }
@@ -561,8 +554,8 @@ void CartPole::performAction(double output, int stepnum)
     //cartpos_sum+cartv_sum+polepos_sum+polepos_sum+polev_sum<<endl;
     if (!(outsideBounds())) {
       if (balanced_sum<1000) {
-    std::cout<<".";
-    ++balanced_sum;
+        DEBUG3(std::cout<<".");
+        ++balanced_sum;
       }
     }
     else {
@@ -661,7 +654,7 @@ void CartPole::nextTask()
    LENGTH_2 += POLE_INC;   /* LENGTH_2 * INCREASE;   */
    MASSPOLE_2 += MASS_INC; /* MASSPOLE_2 * INCREASE; */
    //  ++new_task;
-   std::cout<<"#Pole Length %2.4f\n"<<LENGTH_2<<std::endl;
+   DEBUG3(std::cout << "#Pole Length %2.4f\n" << LENGTH_2 << std::endl);
 }
 
 void CartPole::simplifyTask()
@@ -671,11 +664,11 @@ void CartPole::simplifyTask()
     MASS_INC = MASS_INC/2;
     LENGTH_2 -= POLE_INC;
     MASSPOLE_2 -= MASS_INC;
-    std::cout << "#SIMPLIFY\n" << std::endl;
-    std::cout << "#Pole Length %2.4f\n" << LENGTH_2;
+    DEBUG2(std::cout << "#SIMPLIFY\n" << std::endl);
+    DEBUG2(std::cout << "#Pole Length %2.4f\n" << LENGTH_2);
   }
   else
     {
-      std::cout << "#NO TASK CHANGE\n" << std::endl;
+      DEBUG2(std::cout << "#NO TASK CHANGE\n" << std::endl);
     }
 }

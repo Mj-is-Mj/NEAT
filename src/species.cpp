@@ -14,7 +14,10 @@
    limitations under the License.
 */
 #include "species.h"
+
 #include "organism.h"
+#include "debug.h"
+
 #include <cmath>
 #include <iostream>
 using namespace NEAT;
@@ -159,7 +162,7 @@ bool Species::print_to_file(std::ofstream &outFile) {
   outFile<<std::endl<<"/* Species #"<<id<<" : (Size "<<organisms.size()<<") (AF "<<ave_fitness<<") (Age "<<age<<")  */"<<std::endl<<std::endl;
 
   //Show user what's going on
-  std::cout<<std::endl<<"/* Species #"<<id<<" : (Size "<<organisms.size()<<") (AF "<<ave_fitness<<") (Age "<<age<<")  */"<<std::endl;
+  DEBUG2(std::cout<<std::endl<<"/* Species #"<<id<<" : (Size "<<organisms.size()<<") (AF "<<ave_fitness<<") (Age "<<age<<")  */"<<std::endl);
 
   //Print all the Organisms' Genomes to the outFile
   for(curorg=organisms.begin();curorg!=organisms.end();++curorg) {
@@ -172,7 +175,7 @@ bool Species::print_to_file(std::ofstream &outFile) {
 
     ((*curorg)->gnome)->print_to_file(outFile);
     //We can confirm by writing the genome #'s to the screen
-    //std::cout<<((*curorg)->gnome)->genome_id<<std::endl;
+    //DEBUG3(std::cout<<((*curorg)->gnome)->genome_id<<std::endl);
   }
 
   return true;
@@ -191,7 +194,7 @@ bool Species::print_to_file(std::ostream &outFile) {
 	outFile << tempbuf;
 
 	//Show user what's going on
-	//std::cout<<std::endl<<"/* Species #"<<id<<" : (Size "<<organisms.size()<<") (AF "<<ave_fitness<<") (Age "<<age<<")  */"<<std::endl;
+	//DEBUG2(std::cout<<std::endl<<"/* Species #"<<id<<" : (Size "<<organisms.size()<<") (AF "<<ave_fitness<<") (Age "<<age<<")  */"<<std::endl);
 
 	//Print all the Organisms' Genomes to the outFile
 	for(curorg=organisms.begin();curorg!=organisms.end();++curorg) {
@@ -211,7 +214,7 @@ bool Species::print_to_file(std::ostream &outFile) {
 
 		((*curorg)->gnome)->print_to_file(outFile);
 		//We can confirm by writing the genome #'s to the screen
-		//std::cout<<((*curorg)->gnome)->genome_id<<std::endl;
+		//DEBUG3(std::cout<<((*curorg)->gnome)->genome_id<<std::endl);
 	}
 	char tempbuf4[1024];
 	sprintf(tempbuf4, "\n\n");
@@ -233,14 +236,14 @@ bool Species::print_to_file(std::ostream &outFile) {
 //Organism *champ;
 //int pause;
 //
-//std::cout<<generation<<std::endl;
-//std::cout<<"Printing species champs to file"<<std::endl;
+//DEBUG1(std::cout<<generation<<std::endl);
+//DEBUG1(std::cout<<"Printing species champs to file"<<std::endl);
 ////cin>>pause;
 //
 ////Step through the Species and print their champs to files
 //for(curspecies=species.begin();curspecies!=species.end();++curspecies) {
 //
-//std::cout<<"Printing species "<<(*curspecies)->id<<" champ to file"<<std::endl;
+//DEBUG1(std::cout<<"Printing species "<<(*curspecies)->id<<" champ to file"<<std::endl);
 //
 ////cin>>pause;
 //
@@ -269,7 +272,7 @@ void Species::adjust_fitness() {
 
 	int age_debt; 
 
-	//std::cout<<"Species "<<id<<" last improved "<<(age-age_of_last_improvement)<<" steps ago when it moved up to "<<max_fitness_ever<<std::endl;
+	//DEBUG2(std::cout<<"Species "<<id<<" last improved "<<(age-age_of_last_improvement)<<" steps ago when it moved up to "<<max_fitness_ever<<std::endl);
 
 	age_debt=(age-age_of_last_improvement+1)-NEAT::dropoff_age;
 
@@ -291,8 +294,8 @@ void Species::adjust_fitness() {
 
 			//Extreme penalty for a long period of stagnation (divide fitness by 100)
 			((*curorg)->fitness)=((*curorg)->fitness)*0.01;
-			//std::cout<<"OBLITERATE Species "<<id<<" of age "<<age<<std::endl;
-			//std::cout<<"dropped fitness to "<<((*curorg)->fitness)<<std::endl;
+			//DEBUG3(std::cout<<"OBLITERATE Species "<<id<<" of age "<<age<<std::endl);
+			//DEBUG3(std::cout<<"dropped fitness to "<<((*curorg)->fitness)<<std::endl);
 		}
 
 		//Give a fitness boost up to some young age (niching)
@@ -332,7 +335,7 @@ void Species::adjust_fitness() {
 	}
 	while(curorg!=organisms.end()) {
 	  (*curorg)->eliminate=true;  //Mark for elimination
-	  //std::std::cout<<"marked org # "<<(*curorg)->gnome->genome_id<<" fitness = "<<(*curorg)->fitness<<std::std::endl;
+	  //DEBUG3(std::std::cout<<"marked org # "<<(*curorg)->gnome->genome_id<<" fitness = "<<(*curorg)->fitness<<std::std::endl);
 	  ++curorg;
 	}             
 
@@ -347,13 +350,13 @@ double Species::compute_average_fitness() {
 
 	for(curorg=organisms.begin();curorg!=organisms.end();++curorg) {
 		total+=(*curorg)->fitness;
-		//std::cout<<"new total "<<total<<std::endl; //DEBUG: Remove
+		//DEBUG3(std::cout<<"new total "<<total<<std::endl); //DEBUG: Remove
 	}
 
 	ave_fitness=total/(organisms.size());
 
 	//DEBUG: Remove
-	//std::cout<<"average of "<<(organisms.size())<<" organisms: "<<ave_fitness<<std::endl;
+	//DEBUG3(std::cout<<"average of "<<(organisms.size())<<" organisms: "<<ave_fitness<<std::endl);
 	//cin>>pause;
 
 	return ave_fitness;
@@ -464,7 +467,7 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 	//Check for a mistake
 	if ((expected_offspring>0)&&
 		(organisms.size()==0)) {
-			//    std::cout<<"ERROR:  ATTEMPT TO REPRODUCE OUT OF EMPTY SPECIES"<<std::endl;
+			//    DEBUG0(std::cout<<"ERROR:  ATTEMPT TO REPRODUCE OUT OF EMPTY SPECIES"<<std::endl);
 			return false;
 		}
 
@@ -483,7 +486,7 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 
 			//Debug Trap
 			if (expected_offspring>NEAT::pop_size) {
-				//      std::cout<<"ALERT: EXPECTED OFFSPRING = "<<expected_offspring<<std::endl;
+				//      DEBUG0(std::cout<<"ALERT: EXPECTED OFFSPRING = "<<expected_offspring<<std::endl);
 				//      cin>>pause;
 			}
 
@@ -519,7 +522,7 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 
 				if ((thechamp->super_champ_offspring) == 1) {
 					if (thechamp->pop_champ) {
-						//std::cout<<"The new org baby's genome is "<<baby->gnome<<std::endl;
+						//DEBUG3(std::cout<<"The new org baby's genome is "<<baby->gnome<<std::endl);
 						baby->pop_champ_child=true;
 						baby->high_fit=mom->orig_fitness;
 					}
@@ -576,12 +579,12 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 					//various mutations
 
 					if (randfloat()<NEAT::mutate_add_node_prob) {
-						//std::cout<<"mutate add node"<<std::endl;
+						//DEBUG3(std::cout<<"mutate add node"<<std::endl);
 						new_genome->mutate_add_node(pop->innovations,pop->cur_node_id,pop->cur_innov_num);
 						mut_struct_baby=true;
 					}
 					else if (randfloat()<NEAT::mutate_add_link_prob) {
-						//std::cout<<"mutate add link"<<std::endl;
+						//DEBUG3(std::cout<<"mutate add link"<<std::endl);
 						net_analogue=new_genome->genesis(generation);
 						new_genome->mutate_add_link(pop->innovations,pop->cur_innov_num,NEAT::newlink_tries);
 						delete net_analogue;
@@ -593,28 +596,28 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 						//If we didn't do a structural mutation, we do the other kinds
 
 						if (randfloat()<NEAT::mutate_random_trait_prob) {
-							//std::cout<<"mutate random trait"<<std::endl;
+							//DEBUG3(std::cout<<"mutate random trait"<<std::endl);
 							new_genome->mutate_random_trait();
 						}
 						if (randfloat()<NEAT::mutate_link_trait_prob) {
-							//std::cout<<"mutate_link_trait"<<std::endl;
+							//DEBUG3(std::cout<<"mutate_link_trait"<<std::endl);
 							new_genome->mutate_link_trait(1);
 						}
 						if (randfloat()<NEAT::mutate_node_trait_prob) {
-							//std::cout<<"mutate_node_trait"<<std::endl;
+							//DEBUG3(std::cout<<"mutate_node_trait"<<std::endl);
 							new_genome->mutate_node_trait(1);
 						}
 						if (randfloat()<NEAT::mutate_link_weights_prob) {
-							//std::cout<<"mutate_link_weights"<<std::endl;
+							//DEBUG3(std::cout<<"mutate_link_weights"<<std::endl);
 							new_genome->mutate_link_weights(mut_power,1.0,GAUSSIAN);
 						}
 						if (randfloat()<NEAT::mutate_toggle_enable_prob) {
-							//std::cout<<"mutate toggle enable"<<std::endl;
+							//DEBUG3(std::cout<<"mutate toggle enable"<<std::endl);
 							new_genome->mutate_toggle_enable(1);
 
 						}
 						if (randfloat()<NEAT::mutate_gene_reenable_prob) {
-							//std::cout<<"mutate gene reenable"<<std::endl;
+							//DEBUG3(std::cout<<"mutate gene reenable"<<std::endl);
 							new_genome->mutate_gene_reenable();
 						}
 					}
@@ -741,14 +744,14 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 					//various mutations
 					if (randfloat()<NEAT::mutate_add_node_prob) {
 						new_genome->mutate_add_node(pop->innovations,pop->cur_node_id,pop->cur_innov_num);
-						//  std::cout<<"mutate_add_node: "<<new_genome<<std::endl;
+						//  DEBUG3(std::cout<<"mutate_add_node: "<<new_genome<<std::endl);
 						mut_struct_baby=true;
 					}
 					else if (randfloat()<NEAT::mutate_add_link_prob) {
 						net_analogue=new_genome->genesis(generation);
 						new_genome->mutate_add_link(pop->innovations,pop->cur_innov_num,NEAT::newlink_tries);
 						delete net_analogue;
-						//std::cout<<"mutate_add_link: "<<new_genome<<std::endl;
+						//DEBUG3(std::cout<<"mutate_add_link: "<<new_genome<<std::endl);
 						mut_struct_baby=true;
 					}
 					else {
@@ -756,27 +759,27 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 
 						if (randfloat()<NEAT::mutate_random_trait_prob) {
 							new_genome->mutate_random_trait();
-							//std::cout<<"..mutate random trait: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"..mutate random trait: "<<new_genome<<std::endl);
 						}
 						if (randfloat()<NEAT::mutate_link_trait_prob) {
 							new_genome->mutate_link_trait(1);
-							//std::cout<<"..mutate link trait: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"..mutate link trait: "<<new_genome<<std::endl);
 						}
 						if (randfloat()<NEAT::mutate_node_trait_prob) {
 							new_genome->mutate_node_trait(1);
-							//std::cout<<"mutate_node_trait: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"mutate_node_trait: "<<new_genome<<std::endl);
 						}
 						if (randfloat()<NEAT::mutate_link_weights_prob) {
 							new_genome->mutate_link_weights(mut_power,1.0,GAUSSIAN);
-							//std::cout<<"mutate_link_weights: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"mutate_link_weights: "<<new_genome<<std::endl);
 						}
 						if (randfloat()<NEAT::mutate_toggle_enable_prob) {
 							new_genome->mutate_toggle_enable(1);
-							//std::cout<<"mutate_toggle_enable: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"mutate_toggle_enable: "<<new_genome<<std::endl);
 						}
 						if (randfloat()<NEAT::mutate_gene_reenable_prob) {
 							new_genome->mutate_gene_reenable(); 
-							//std::cout<<"mutate_gene_reenable: "<<new_genome<<std::endl;
+							//DEBUG3(std::cout<<"mutate_gene_reenable: "<<new_genome<<std::endl);
 						}
 					}
 
@@ -833,7 +836,7 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 					//If we didn't find a match, create a new species
 					if (found==false) {
 					  newspecies=new Species(++(pop->last_species),true);
-					  //std::std::cout<<"CREATING NEW SPECIES "<<pop->last_species<<std::std::endl;
+					  //DEBUG2(std::std::cout<<"CREATING NEW SPECIES "<<pop->last_species<<std::std::endl);
 					  (pop->species).push_back(newspecies);
 					  newspecies->add_Organism(baby);  //Add the baby
 					  baby->species=newspecies;  //Point baby to its species
@@ -850,7 +853,7 @@ bool Species::reproduce(int generation, Population *pop,std::vector<Species*> &s
 }
 
 bool NEAT::order_species(Species *x, Species *y) { 
-	//std::cout<<"Comparing "<<((*((x->organisms).begin()))->orig_fitness)<<" and "<<((*((y->organisms).begin()))->orig_fitness)<<": "<<(((*((x->organisms).begin()))->orig_fitness) > ((*((y->organisms).begin()))->orig_fitness))<<std::endl;
+	//DEBUG3(std::cout<<"Comparing "<<((*((x->organisms).begin()))->orig_fitness)<<" and "<<((*((y->organisms).begin()))->orig_fitness)<<": "<<(((*((x->organisms).begin()))->orig_fitness) > ((*((y->organisms).begin()))->orig_fitness))<<std::endl);
 	return (((*((x->organisms).begin()))->orig_fitness) > ((*((y->organisms).begin()))->orig_fitness));
 }
 

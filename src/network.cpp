@@ -14,6 +14,9 @@
    limitations under the License.
 */
 #include "network.h"
+
+#include "debug.h"
+
 #include <iostream>
 #include <sstream>
 
@@ -181,7 +184,7 @@ bool Network::activate() {
 			return false;
 			//cout<<"Inputs disconnected from output!"<<endl;
 		}
-		//std::cout<<"Outputs are off"<<std::endl;
+		//DEBUG3(std::cout<<"Outputs are off"<<std::endl);
 
 		// For each node, compute the sum of its incoming activation 
 		for(curnode=all_nodes.begin();curnode!=all_nodes.end();++curnode) {
@@ -201,7 +204,7 @@ bool Network::activate() {
 						if ((((*curlink)->in_node)->active_flag)||
 							(((*curlink)->in_node)->type==SENSOR)) (*curnode)->active_flag=true;
 						(*curnode)->activesum+=add_amount;
-						//std::cout<<"Node "<<(*curnode)->node_id<<" adding "<<add_amount<<" from node "<<((*curlink)->in_node)->node_id<<std::endl;
+						//DEBUG3(std::cout<<"Node "<<(*curnode)->node_id<<" adding "<<add_amount<<" from node "<<((*curlink)->in_node)->node_id<<std::endl);
 					}
 					else {
 						//Input over a time delayed connection
@@ -251,7 +254,7 @@ bool Network::activate() {
 
 	if (adaptable) {
 
-	  //std::cout << "ADAPTING" << std:endl;
+	  //DEBUG3(std::cout << "ADAPTING" << std:endl);
 
 	  // ADAPTATION:  Adapt weights based on activations 
 	  for(curnode=all_nodes.begin();curnode!=all_nodes.end();++curnode) {

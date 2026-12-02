@@ -67,7 +67,7 @@ Trait::Trait(const char *argline) {
 //	trait_id = atoi(curword);
     ss >> trait_id;
 
-    //std::cout << ss.str() << " trait_id: " << trait_id << std::endl;
+    //DEBUG1(std::cout << ss.str() << " trait_id: " << trait_id << std::endl);
 
 	//IS THE STOPPING CONDITION CORRECT?  ALERT
 	for(int count=0;count<NEAT::num_trait_params;count++) {

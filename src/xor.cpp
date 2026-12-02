@@ -1,6 +1,7 @@
 #include "xor.h"
 
 #include "network.h"
+#include "debug.h"
 
 #include <iostream>
 
@@ -31,8 +32,8 @@ bool xor_evaluate(NEAT::Organism* org, void* _) {
     net_depth=net->max_depth();
 
     //TEST CODE: REMOVE
-    //std::cout<<"ACTIVATING: "<<org->gnome<<std::endl;
-    //std::cout<<"DEPTH: "<<net_depth<<std::endl;
+    //DEBUG3(std::cout<<"ACTIVATING: "<<org->gnome<<std::endl);
+    //DEBUG3(std::cout<<"DEPTH: "<<net_depth<<std::endl);
 
     //Load and activate the network on each input
     for(count=0;count<=3;count++) {
@@ -64,16 +65,15 @@ bool xor_evaluate(NEAT::Organism* org, void* _) {
         org->fitness=0.001;
     }
 
-    #ifndef NO_EVAL_SCREEN_OUT
-    std::cout << "Org " << (org->gnome)->genome_id << " error:   " 
+    DEBUG3(std::cout << "Org " << (org->gnome)->genome_id << " error:   " 
         << errorsum << " [" 
             << out[0] << " " 
             << out[1] << " " 
             << out[2] << " " 
             << out[3] << "]" 
-        << std::endl;
-    std::cout << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness << std::endl;
-    #endif
+        << std::endl
+        << "Org " << (org->gnome)->genome_id << " fitness: " << org->fitness << std::endl
+    );
 
     //    if (errorsum<0.05) { 
     //if (errorsum<0.2) {

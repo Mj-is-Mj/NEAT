@@ -15,6 +15,8 @@
 */
 #include "gene.h"
 
+#include "debug.h"
+
 #include <iostream>
 #include <sstream>
 using namespace NEAT;
@@ -90,9 +92,9 @@ Gene::Gene(const char *argline, std::vector<Trait*> &traits, std::vector<NNode*>
 	//enable = (bool)(atoi(curword));
 
     ss >> traitnum >> inodenum >> onodenum >> weight >> recur >> innovation_num >> mutation_num >> enable;
-    //std::cout << traitnum << " " << inodenum << " " << onodenum << " ";
-    //std::cout << weight << " " << recur << " " << innovation_num << " ";
-    //std::cout << mutation_num << " " << enable << std::endl;
+    //DEBUG3(std::cout << traitnum << " " << inodenum << " " << onodenum << " ");
+    //DEBUG3(std::cout << weight << " " << recur << " " << innovation_num << " ");
+    //DEBUG3(std::cout << mutation_num << " " << enable << std::endl);
 
 	frozen=false; //TODO: MAYBE CHANGE
 

@@ -122,7 +122,7 @@ Genome::Genome(int id, std::ifstream &iFile) {
 	//Loop until file is finished, parsing each line
 	while (!done) {
 
-        //std::cout << curline << std::endl;
+        //DEBUG2(std::cout << curline << std::endl);
 
 		if (curwordnum > wordcount || wordcount == 0) {
 			iFile.getline(curline, sizeof(curline));
@@ -206,14 +206,14 @@ Genome::Genome(int id, std::ifstream &iFile) {
 			curwordnum = wordcount + 1;
 
             ss.getline(argline, 1024);
-            //std::cout << "New gene: " << ss.str() << std::endl;
+            //DEBUG2(std::cout << "New gene: " << ss.str() << std::endl);
 			//Allocate the new Gene
             newgene=new Gene(argline,traits,nodes);
 
 			//Add the gene to the genome
 			genes.push_back(newgene);
 
-            //std::cout<<"Added gene " << newgene << std::endl;
+            //DEBUG2(std::cout<<"Added gene " << newgene << std::endl);
 		}
 
 	}
@@ -745,7 +745,7 @@ bool Genome::verify() {
 	//cout<<"Verifying Genome id: "<<this->genome_id<<endl;
 
 	// if (this==nullptr) {
-	// 	std::cout<<"ERROR GENOME EMPTY"<<endl;
+	// 	DEBUG3(std::cout<<"ERROR GENOME EMPTY"<<endl);
 	// 	std::cin>>pause;
 	// }
 
@@ -1267,7 +1267,7 @@ void Genome::mutate_link_weights(double power,double rate,mutator mut_type) {
 			//randnum=gaussrand();
 
 			randnum=randposneg()*randfloat()*power*powermod;
-            //std::cout << "RANDOM: " << randnum << " " << randposneg() << " " << randfloat() << " " << power << " " << powermod << std::endl;
+            //DEBUG3(std::cout << "RANDOM: " << randnum << " " << randposneg() << " " << randfloat() << " " << power << " " << powermod << std::endl);
 			if (mut_type==GAUSSIAN) {
 				randchoice=randfloat();
 				if (randchoice>gausspoint)
@@ -1987,7 +1987,7 @@ void Genome::add_gene(std::vector<Gene*> &glist,Gene *g) {
 
   double inum=g->innovation_num;
 
-  //std::cout<<"**ADDING GENE: "<<g->innovation_num<<std::endl;
+  //DEBUG3(std::cout<<"**ADDING GENE: "<<g->innovation_num<<std::endl);
 
   curgene=glist.begin();
   while ((curgene!=glist.end())&&

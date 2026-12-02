@@ -14,6 +14,9 @@
    limitations under the License.
 */
 #include "nnode.h"
+
+#include "debug.h"
+
 #include <iostream>
 #include <sstream>
 using namespace NEAT;
@@ -128,8 +131,8 @@ NNode::NNode (const char *argline, std::vector<Trait*> &traits) {
 
 		// If invalid, exit
 		if (aftype < 0) {
-			std::cout << "Unknown activation function type: " << aftypestr << std::endl;
-			std::cout << "See `NEAT::funcnames` for list of fullnames and shorthands" << std::endl;
+			DEBUG0(std::cout << "Unknown activation function type: " << aftypestr << std::endl);
+			DEBUG0(std::cout << "See `NEAT::funcnames` for list of fullnames and shorthands" << std::endl);
 			exit(1);
 		}
 
@@ -298,25 +301,25 @@ void NNode::flushback_check(std::vector<NNode*> &seenlist) {
 	if (!(type==SENSOR)) {
 
 
-		//std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 
 		if (activation_count>0) {
-			std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
 		}
 
 		if (activation>0) {
-			std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
 		}
 
 		if (last_activation>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
 		}
 
 		if (last_activation2>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 		}
 
 		for(curlink=innodes.begin();curlink!=innodes.end();++curlink) {
@@ -332,26 +335,26 @@ void NNode::flushback_check(std::vector<NNode*> &seenlist) {
 		//Flush_check the SENSOR
 
 
-		std::cout<<"sALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has activation  "<<activation<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has activation  "<<activation<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 
 
 		if (activation_count>0) {
-			std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
 		}
 
 		if (activation>0) {
-			std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
 		}
 
 		if (last_activation>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
 		}
 
 		if (last_activation2>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 		}
 
 	}
@@ -442,8 +445,8 @@ int NNode::depth(int d, Network *mynet, std::set<int>* visited) {
   int max=d; //The max depth
 
   if (d>MAX_NETWORK_DEPTH) {
-    //std::cout<<mynet->genotype<<std::endl;
-    //std::cout<<"** DEPTH NOT DETERMINED FOR NETWORK WITH LOOP"<<std::endl;
+    //DEBUG0(std::cout<<mynet->genotype<<std::endl);
+    //DEBUG0(std::cout<<"** DEPTH NOT DETERMINED FOR NETWORK WITH LOOP"<<std::endl);
     return 10;
   }
 

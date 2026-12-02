@@ -15,6 +15,8 @@
 */
 #include "neat.h"
 
+#include "debug.h"
+
 #include <fstream>
 #include <cmath>
 #include <cstring>
@@ -257,11 +259,11 @@ bool NEAT::load_neat_params(const char *filename, bool output) {
                 }
                 // If failed
                 if (latest_weight != 0)
-                    std::cout << "Unknown activation function type: " << active_func << std::endl;
+                    DEBUG0(std::cerr << "Unknown activation function type: " << active_func << std::endl);
             }
         }
         else {
-            std::cout << "Unknown parameter: " << curword << std::endl;
+            DEBUG0(std::cerr << "Unknown parameter: " << curword << std::endl);
         }
 
         #undef streql

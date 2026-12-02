@@ -16,12 +16,13 @@
 #ifndef _POPULATION_H_
 #define _POPULATION_H_
 
-#include <cmath>
-#include <vector>
 #include "innovation.h"
 #include "genome.h"
 #include "species.h"
 #include "organism.h"
+
+#include <cmath>
+#include <vector>
 
 namespace NEAT {
 
