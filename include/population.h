@@ -93,6 +93,9 @@ namespace NEAT {
 		// Places the organisms in species in order from best to worst fitness 
 		bool rank_within_species();
 
+		// Get the champion amongst all species
+		Organism* get_champ();
+
 		// Construct off of a single spawning Genome 
 		Population(Genome *g,int size);
 

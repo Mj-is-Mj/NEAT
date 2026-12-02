@@ -17,6 +17,7 @@
 #define _NNODE_H_
 
 #include <algorithm>
+#include <set>
 #include <vector>
 #include "neat.h"
 #include "trait.h"
@@ -173,7 +174,8 @@ namespace NEAT {
 		void Lamarck();
 
 		//Find the greatest depth starting from this neuron at depth d
-		int depth(int d,Network *mynet); 
+		int depth(int d, Network *mynet, std::set<int>* visited);
+		int depth(int d, Network* mynet);
 
 	};
 

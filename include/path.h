@@ -5,7 +5,7 @@
 #ifndef _PATH_H_
 #define _PATH_H_
 
-#define PATH_SIZE 256
+#define PATHLEN 256
 
 // Returns true if the path matches a file or directory
 bool directoryExists(char* const path);

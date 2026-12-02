@@ -18,6 +18,8 @@
 #include <sstream>
 using namespace NEAT;
 
+#define MAX_NETWORK_DEPTH 100
+
 NNode::NNode(nodetype ntype,int nodeid) {
 	active_flag=false;
 	activesum=0;
@@ -433,13 +435,13 @@ void NNode::print_to_file(std::ostream &outFile) {
 }
 
 //Find the greatest depth starting from this neuron at depth d
-int NNode::depth(int d, Network *mynet) {
+int NNode::depth(int d, Network *mynet, std::set<int>* visited) {
   std::vector<Link*> innodes=this->incoming;
   std::vector<Link*>::iterator curlink;
   int cur_depth; //The depth of the current node
   int max=d; //The max depth
 
-  if (d>100) {
+  if (d>MAX_NETWORK_DEPTH) {
     //std::cout<<mynet->genotype<<std::endl;
     //std::cout<<"** DEPTH NOT DETERMINED FOR NETWORK WITH LOOP"<<std::endl;
     return 10;
@@ -452,12 +454,34 @@ int NNode::depth(int d, Network *mynet) {
   else {
 
     for(curlink=innodes.begin();curlink!=innodes.end();++curlink) {
-      cur_depth=((*curlink)->in_node)->depth(d+1,mynet);
-      if (cur_depth>max) max=cur_depth;
+		#ifndef DISABLE_DEPT_OPTIM
+		// Try to insert new node id
+		auto res = visited->insert((*curlink)->in_node->node_id);
+		// If already visited, skip
+		if (!res.second)
+			break;
+		#endif
+
+		// Recurse into this node
+		cur_depth = ((*curlink)->in_node)->depth(d+1,mynet,visited);
+		if (cur_depth > max)
+			max = cur_depth;
+	
+		#ifndef DISABLE_DEPT_OPTIM
+		// Remove from visited list
+		visited->erase((*curlink)->in_node->node_id);
+		#endif
     }
   
     return max;
 
   } //end else
 
+}
+
+int NNode::depth(int d, Network *mynet) {
+	std::set<int>* visited = new std::set<int>;
+	int maxd = depth(d, mynet, visited);
+	delete visited;
+	return maxd;
 }

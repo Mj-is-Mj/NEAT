@@ -33,7 +33,9 @@
 #include <vector>
 #include "neat.h"
 #include "population.h"
-#include "experiments.h"
+#include "exputil.h"
+#include "cartpole.h"
+#include "xor.h"
 using namespace std;
 
 
@@ -52,7 +54,7 @@ int main(int argc, char *argv[]) {
   int pause;
   char* exp_dir = nullptr;
 
-  NEAT::Population *p=0;
+  NEAT::Population *p = nullptr;
 
   /* GTKMM */
 //    myapp=new Gtk::Main(argc, argv);
@@ -105,6 +107,7 @@ int main(int argc, char *argv[]) {
   */
 
   int choice;
+  CartPole* thecart = nullptr;
 
   cout<<"Please choose an experiment: "<<endl;
   cout<<"1 - 1-pole balancing"<<endl;
@@ -118,16 +121,22 @@ int main(int argc, char *argv[]) {
   switch ( choice )
     {
     case 1:
-      p = pole1_test(100, exp_dir);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole1"), "pole1startgenes", pole1_evaluate, nullptr, nullptr);
+      // p = pole1_test(100, exp_dir);
       break;
     case 2:
-      p = pole2_test(100,1, exp_dir);
+      thecart = new CartPole(true, 1);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2v"), "pole2startgenes1", pole2_primary_evaluate, nullptr, thecart);
+      // p = pole2_test(100,1, exp_dir);
       break;
     case 3:
-      p = pole2_test(100,0, exp_dir);
+      thecart = new CartPole(true, 0);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2"), "pole2startgenes2", pole2_primary_evaluate, pole2_secondary_evaluate, thecart);
+      // p = pole2_test(100,0, exp_dir);
       break;
     case 4:
-      p=xor_test(100);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_xor"), "xorstartgenes",  xor_evaluate, nullptr, nullptr);
+      // p=xor_test(100);
       break;
     default:
       cout<<"Not an available option."<<endl;
@@ -136,6 +145,8 @@ int main(int argc, char *argv[]) {
 
   if (p)
     delete p;
+  if (thecart)
+    delete thecart;
 
   return(0);
  

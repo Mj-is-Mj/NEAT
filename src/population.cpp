@@ -959,3 +959,19 @@ bool Population::rank_within_species() {
 
 	return true;
 }
+
+
+Organism* Population::get_champ() {
+	Organism* champ = nullptr;
+	Organism* next = nullptr;
+
+	// Get champ from each species, take the best champion from all
+	for(auto curspecies=species.begin();curspecies!=species.end();++curspecies) {
+		if (champ == nullptr)
+			champ = (*curspecies)->get_champ();
+
+		next = (*curspecies)->get_champ();
+		if (next->fitness > champ->fitness)
+			champ = next;
+	}
+}
