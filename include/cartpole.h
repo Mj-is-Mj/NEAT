@@ -97,4 +97,9 @@ bool pole2_evaluate(NEAT::Organism *org, void* _thecart);
 bool pole2_primary_evaluate(NEAT::Organism *org, void* _thecart);
 bool pole2_secondary_evaluate(NEAT::Organism *org, void* _thecart);
 
+// Create cartpole data with velocities
+void* create_cartpole2_v(void* data);
+// Create cartpole data without velocities
+void* create_cartpole2_nv(void* data);
+
 #endif

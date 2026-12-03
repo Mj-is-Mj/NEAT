@@ -54,6 +54,7 @@ LICENSE         : The Apache License Version 2.0 which describes the terms for t
 
 cartpole.cpp    : Cart-pole logic and evaluation functions
 cartpole.h
+cpu.h           : Macro for the number of threads to use for multithreaded tasks
 debug.h         : Macros for control over debugging level
 exp_*           : Default output directories for experiments
 exputil.cpp     : Experiments utility code

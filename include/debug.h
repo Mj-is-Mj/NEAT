@@ -6,7 +6,7 @@
 // Level 2: Minor/frequent notices (e.g. per-species events)
 // Level 3: Extremely frequent and insignificant info (e.g. per-organism events)
 #ifndef DEBUG_LEVEL
-  #define DEBUG_LEVEL 1
+  #define DEBUG_LEVEL 0
 #endif
 
 // Disables all `gen_*` files from being created

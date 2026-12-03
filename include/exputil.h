@@ -7,8 +7,12 @@
 
 #include "organism.h"
 #include "population.h"
+#include "cpu.h"
 
+// Evaluation function
 typedef bool(evaluatefunc)(NEAT::Organism* org, void* data);
+// Function to create data if nullptr is passed, or delete data that is passed
+typedef void*(evaldatainit)(void* data);
 
 // Data collected about champions
 struct ChampData {
@@ -32,8 +36,9 @@ NEAT::Population* do_experiment(
     const char* const output_dir,
     const char* const startgenes_file,
     evaluatefunc prim_eval,
-    evaluatefunc secn_eval = nullptr,
-    void* eval_data = nullptr
+    evaluatefunc secn_eval,
+    evaldatainit init_eval_data,
+    int thread_count = THREAD_COUNT
 );
 
 #endif

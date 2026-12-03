@@ -315,6 +315,23 @@ bool pole2_secondary_evaluate(NEAT::Organism *org, void* _thecart) {
   return true;
 }
 
+// Create cartpole data with velocities
+void* create_cartpole2_v(void* data) {
+    if (data != nullptr) {
+      delete (CartPole*)data;
+      return nullptr;
+    }
+    return (void*)(new CartPole(true, 1));
+}
+
+// Create cartpole data without velocities
+void* create_cartpole2_nv(void* data) {
+    if (data != nullptr) {
+      delete (CartPole*)data;
+      return nullptr;
+    }
+    return (void*)(new CartPole(true, 0));
+}
 
 CartPole::CartPole(bool randomize,bool velocity)
 {

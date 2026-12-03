@@ -126,12 +126,12 @@ int main(int argc, char *argv[]) {
       break;
     case 2:
       thecart = new CartPole(true, 1);
-      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2v"), "pole2startgenes1", pole2_primary_evaluate, nullptr, thecart);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2v"), "pole2startgenes1", pole2_primary_evaluate, nullptr, create_cartpole2_v);
       // p = pole2_test(100,1, exp_dir);
       break;
     case 3:
       thecart = new CartPole(true, 0);
-      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2"), "pole2startgenes2", pole2_primary_evaluate, pole2_secondary_evaluate, thecart);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2"), "pole2startgenes2", pole2_primary_evaluate, pole2_secondary_evaluate, create_cartpole2_nv);
       // p = pole2_test(100,0, exp_dir);
       break;
     case 4:
