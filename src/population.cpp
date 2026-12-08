@@ -23,7 +23,7 @@
 #include <fstream>
 using namespace NEAT;
 
-Population::Population(Genome *g,int size) {
+Population::Population(const Genome *g,int size) {
 	winnergen=0;
 	highest_fitness=0.0;
 	highest_last_changed=0;
@@ -269,7 +269,7 @@ bool Population::clone(Genome *g,int size, float power) {
 	return true;
 }
 
-bool Population::spawn(Genome *g,int size) {
+bool Population::spawn(const Genome *g,int size) {
 	int count;
 	Genome *new_genome;
 	Organism *new_organism;

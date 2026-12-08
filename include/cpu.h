@@ -5,4 +5,8 @@
     #define THREAD_COUNT 12
 #endif
 
+#ifndef BUSYWAIT_MS
+    #define BUSYWAIT_MS 100
+#endif
+
 #endif

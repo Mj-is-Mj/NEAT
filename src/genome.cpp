@@ -927,16 +927,16 @@ double Genome::get_last_gene_innovnum() {
 	return ((*(genes.end() - 1))->innovation_num)+1;
 }
 
-Genome *Genome::duplicate(int new_id) {
+Genome *Genome::duplicate(int new_id) const {
 	//Collections for the new Genome
 	std::vector<Trait*> traits_dup;
 	std::vector<NNode*> nodes_dup;
 	std::vector<Gene*> genes_dup;
 
 	//Iterators for the old Genome
-	std::vector<Trait*>::iterator curtrait;
-	std::vector<NNode*>::iterator curnode;
-	std::vector<Gene*>::iterator curgene;
+	std::vector<Trait*>::const_iterator curtrait;
+	std::vector<NNode*>::const_iterator curnode;
+	std::vector<Gene*>::const_iterator curgene;
 
 	//New item pointers
 	Trait *newtrait;

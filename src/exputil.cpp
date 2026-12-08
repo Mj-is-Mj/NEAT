@@ -122,7 +122,7 @@ void do_run(
     char* const exp_path, 
     int run,
     int max_gens, 
-    NEAT::Genome* start_genome, 
+    const NEAT::Genome* start_genome, 
     ChampData* const champ,
     evaluatefunc prim_eval,
     evaluatefunc secn_eval,
@@ -159,11 +159,12 @@ void do_run(
     pop->verify();
 
     // Run data
-    void* eval_data = init_eval_data(nullptr);
+    void* eval_data = init_eval_data ? init_eval_data(nullptr) : nullptr;
     bool found_winner = false;
     int spec_count = 0;
     int gen;
 
+    std::cout << "RUN #" << run << " Started..." << std::endl;
     for (gen = 1; gen <= max_gens; ++gen) {
         // Create directory for generation output
         sprintf(gen_filen, "gen_%d", gen);
@@ -219,7 +220,7 @@ void do_run(
     #endif
 
     // Display run winner stats
-    std::cout << "RUN #" << run << std::endl;
+    std::cout << "RUN #" << run << " FINISHED" << std::endl;
     if (found_winner)
         std::cout
             << "\tWinner Nodes: " << champ->nodes << std::endl
@@ -227,8 +228,9 @@ void do_run(
             << "\tWinner Evals: " << champ->evals << std::endl;
     else
         std::cout << "\tFAILED" << std::endl;
+    std::cout << "\tAverage Species Count: " << (double)spec_count / (double)gen << std::endl;
 
-    init_eval_data(eval_data);
+    if (init_eval_data) init_eval_data(eval_data);
     if (ppop)
         *ppop = pop;
     else
@@ -316,61 +318,63 @@ NEAT::Population* do_experiment(
 
 
     std::cout << "\nBEGINNING EXPERIMENT\n" << std::endl;
+
+    // Multi-threaded
     if (thread_count > 1) {
         struct ThreadData {
             std::thread t;
             int run;
             std::atomic<bool> done;
+            NEAT::Genome* start_genome;
             NEAT::Population* pop;
         };
         ThreadData threads[thread_count];
         for (int i = 0; i < thread_count; ++i) {
             threads[i].run = -1;
             threads[i].done = true;
+            threads[i].start_genome = start_genome->duplicate(1);
             threads[i].pop = nullptr;
         }
 
+        // Start up a thread for each run, with up to `num_threads` threads
         int run = 1;
-        
         while (run <= NEAT::num_runs) {
             for (int i = 0; i < thread_count; ++i) {
                 if (threads[i].done) {
-                    if (threads[i].run != -1)
-                        std::cout << "RUN #" << threads[i].run << " FINISHED" << std::endl;
-
-                    NEAT::Genome* new_start_genome = start_genome->duplicate(1);
+                    // Delete population if applicable
+                    if (threads[i].pop != nullptr) {
+                        delete threads[i].pop;
+                        threads[i].pop = nullptr;
+                    }
 
                     // Reinit thread data
                     threads[i].run = run;
                     threads[i].done = false;
-                    if (threads[i].pop != nullptr) {
-                        delete pop;
-                        pop = nullptr;
-                    }
+                    // threads[i].start_genome = start_genome->duplicate(1);
+                    threads[i].pop = nullptr;
                     
                     // Spin up a new thread
                     threads[i].t = std::thread(do_run,
                         op_path, 
                         run, 
                         max_gens, 
-                        new_start_genome, 
+                        threads[i].start_genome, 
                         &champs[run-1], 
                         prim_eval, 
                         secn_eval, 
                         init_eval_data,
                         &threads[i].done,
-                        nullptr
+                        &threads[i].pop
                     );
                     threads[i].t.detach();
 
-                    std::cout << "RUN #" << threads[i].run << " Started..." << std::endl;
-
-                    ++run;
+                    if (++run > NEAT::num_runs)
+                        break;
                 }
             }
 
             // Tiny tiny sleep to keep this from being a complete busywait
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            std::this_thread::sleep_for(std::chrono::milliseconds(BUSYWAIT_MS));
         }
 
         // Wait for all threads to stop running
@@ -378,20 +382,39 @@ NEAT::Population* do_experiment(
         while (any_threads_running) {
             any_threads_running = false;
             for (int i = 0; i < thread_count; ++i) {
+                // If the thread is still running
                 if (!threads[i].done) {
-                    if (threads[i].run != -1) {
-                        std::cout << "RUN #" << threads[i].run << " FINISHED" << std::endl;
-                        threads[i].run = -1;
+                    any_threads_running = true;
+                }
+                // If the thread just finished
+                else if (threads[i].run != -1) {
+                    // Delete population (except for last run)
+                    if (threads[i].pop != nullptr && run != NEAT::num_runs) {
+                        delete threads[i].pop;
+                        threads[i].pop = nullptr;
                     }
 
-                    any_threads_running = true;
+                    threads[i].run = -1;
                 }
             }
 
             // Tiny tiny sleep to keep this from being a complete busywait
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            std::this_thread::sleep_for(std::chrono::milliseconds(BUSYWAIT_MS));
         }
+
+        // Delete start genomes
+        for (int i = 0; i < thread_count; ++i) {
+            if (threads[i].start_genome != nullptr) {
+                delete threads[i].start_genome;
+                threads[i].start_genome = nullptr;
+            }
+        }
+
+        // Assign last population to `pop`
+        pop = threads[thread_count-1].pop;
+        threads[thread_count-1].pop = nullptr;
     }
+    // Single-threaded
     else {
         for (int run = 1; run <= NEAT::num_runs; ++run) {
             do_run(
@@ -404,12 +427,10 @@ NEAT::Population* do_experiment(
                 secn_eval, 
                 init_eval_data,
                 nullptr,
-                nullptr
+                &pop
             );
         }
     }
-
-    // std::this_thread::sleep_for(std::chrono::seconds(3));
 
     // Per-run stats
     for (int run = 0; run < NEAT::num_runs; ++run) {
@@ -417,7 +438,7 @@ NEAT::Population* do_experiment(
 
         // Write run result to main statout file
         if (main_statout) {
-            main_statout << "RUN #" << run << std::endl;
+            main_statout << "RUN #" << run+1 << std::endl;
             if (found_winner) {
                 main_statout << "\tCHAMP NODES: " << champs[run].nodes << std::endl;
                 main_statout << "\tCHAMP GENES: " << champs[run].genes << std::endl;
@@ -451,10 +472,18 @@ NEAT::Population* do_experiment(
 
     // Display aggregate stats
     std::cout
-        << "Failures: " << (NEAT::num_runs - successes) << " out of " << NEAT::num_runs << std::endl
+        << "Failures: " << (NEAT::num_runs - successes) << " out of " << NEAT::num_runs
+            << " (failrate = " << (double)(NEAT::num_runs-successes) / (double)NEAT::num_runs << ")"<< std::endl
         << "Average Nodes: " << (successes > 0 ? (double)aggregate_champs.nodes / (double)successes : 0) << std::endl
         << "Average Genes: " << (successes > 0 ? (double)aggregate_champs.genes / (double)successes : 0) << std::endl
         << "Average Evals: " << (successes > 0 ? (double)aggregate_champs.evals / (double)successes : 0) << std::endl;
+
+    // Cleanup
+    delete start_genome;
+    if (pop != nullptr) {
+        delete pop;
+        pop = nullptr;
+    }
 
     return pop;
 }
