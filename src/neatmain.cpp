@@ -36,6 +36,7 @@
 #include "exputil.h"
 #include "cartpole.h"
 #include "xor.h"
+#include "stateproblems.h"
 using namespace std;
 
 
@@ -114,6 +115,7 @@ int main(int argc, char *argv[]) {
   cout<<"2 - 2-pole balancing, velocity info provided"<<endl;
   cout<<"3 - 2-pole balancing, no velocity info provided (non-markov)"<<endl;
   cout<<"4 - XOR"<<endl;
+  cout<<"5 - Timer"<<endl;
   cout<<"Number: ";
 
   cin>>choice;
@@ -137,6 +139,9 @@ int main(int argc, char *argv[]) {
     case 4:
       p = do_experiment(100, (exp_dir ? exp_dir : "exp_xor"), "xorstartgenes",  xor_evaluate, nullptr, nullptr);
       // p=xor_test(100);
+      break;
+    case 5:
+      p = do_experiment(250, (exp_dir ? exp_dir : "exp_timer"), "timerstartgenes",  Timer::evaluate_timer, nullptr, Timer::get_timer_lengths);
       break;
     default:
       cout<<"Not an available option."<<endl;

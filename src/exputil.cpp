@@ -205,6 +205,7 @@ void do_run(
         if (run_statout) {
             run_statout << std::endl;
             if (found_winner) {
+                run_statout << "CHAMP ID:    " << champ->id << std::endl;
                 run_statout << "CHAMP NODES: " << champ->nodes << std::endl;
                 run_statout << "CHAMP GENES: " << champ->genes << std::endl;
                 run_statout << "CHAMP EVALS: " << champ->evals << std::endl;
@@ -320,6 +321,7 @@ NEAT::Population* do_experiment(
     std::cout << "\nBEGINNING EXPERIMENT\n" << std::endl;
 
     // Multi-threaded
+    // thread_count = std::min(thread_count, NEAT::num_runs);
     if (thread_count > 1) {
         struct ThreadData {
             std::thread t;
@@ -440,6 +442,7 @@ NEAT::Population* do_experiment(
         if (main_statout) {
             main_statout << "RUN #" << run+1 << std::endl;
             if (found_winner) {
+                main_statout << "\tCHAMP ID:    " << champs[run].id << std::endl;
                 main_statout << "\tCHAMP NODES: " << champs[run].nodes << std::endl;
                 main_statout << "\tCHAMP GENES: " << champs[run].genes << std::endl;
                 main_statout << "\tCHAMP EVALS: " << champs[run].evals << std::endl;

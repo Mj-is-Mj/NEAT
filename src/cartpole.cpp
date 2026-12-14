@@ -131,15 +131,15 @@ void cart_pole(int action, float *x,float *x_dot, float *theta, float *theta_dot
 bool pole1_evaluate(NEAT::Organism *org, void* _) {
     NEAT::Network *net;
 
-    int numnodes; // Used to figure out how many nodes should be visited during activation
+    // OBSOLETE : int numnodes; // Used to figure out how many nodes should be visited during activation
     // OBSOLETE : int thresh; // How many visits will be allowed before giving up (for loop detection)
 
     // int MAX_STEPS=120000;
     int MAX_STEPS=100000;
     
     net=org->net;
-    numnodes=((org->gnome)->nodes).size();
-    // thresh=numnodes*2;    //Max number of visits allowed per activation
+    // OBSOLETE : numnodes=((org->gnome)->nodes).size();
+    // OBSOLETE : thresh=numnodes*2;    //Max number of visits allowed per activation
     
     // Try to balance a pole now
     org->fitness = go_cart(net,MAX_STEPS /*,thresh*/);

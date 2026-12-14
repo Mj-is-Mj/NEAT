@@ -136,8 +136,15 @@ Genome::Genome(int id, std::ifstream &iFile) {
 
 		//printf(curword);
 		//printf(" test\n");
+
+		// If comment, skip
+		if (curline[0] == '#') {
+			wordcount = 0;
+			continue;
+		}
+
 		//Check for end of Genome
-		if (strcmp(curword,"genomeend")==0) {
+		else if (strcmp(curword,"genomeend")==0) {
 			//strcpy(curword, NEAT::getUnit(curline, curwordnum++, delimiters));
             ss >> curword;
 			int idcheck = atoi(curword);
