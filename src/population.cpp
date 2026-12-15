@@ -977,4 +977,6 @@ Organism* Population::get_champ() {
 		if (next->fitness > champ->fitness)
 			champ = next;
 	}
+
+	return champ;
 }

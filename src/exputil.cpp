@@ -15,12 +15,40 @@
 #include <chrono>
 #include <cstdio>
 #include <iostream>
-#include <iomanip>
 #include <cstring>
 #include <atomic>
 #include <thread>
 
 #define DEFAULT_PATH "exp_unnamed"
+
+void printRun(std::ostream& out, const RunData* run_data) {
+    out << "RUN #" << run_data->num << " : "
+        << (run_data->success ? "SUCCESS" : "FAILURE") << std::endl;
+
+    if (run_data->success) {
+        out << "\tChamp ID:    " << run_data->champ.id << std::endl
+            << "\tChamp Nodes: " << run_data->champ.nodes << std::endl
+            << "\tChamp Genes: " << run_data->champ.genes << std::endl
+            << "\tChamp Evals: " << run_data->champ.evals << std::endl
+            << "\tChamp Fit:   " << run_data->champ.fitness << std::endl;
+    }
+    else {
+        out << "\tFAILURE" << std::endl;
+    }
+
+    out << "\tAvg. Species Count: " << run_data->avg_spec_count << std::endl;
+}
+
+void printExperiment(std::ostream& out, const RunData* average, double successes) {
+    out << std::endl
+        << "Failures: " << (NEAT::num_runs - successes) << " out of " << NEAT::num_runs
+            << " (failrate = " << (double)(NEAT::num_runs-successes) / (double)NEAT::num_runs << ")"<< std::endl
+        << "Average Nodes: " << (successes > 0 ? (double)average->champ.nodes / (double)successes : 0) << std::endl
+        << "Average Genes: " << (successes > 0 ? (double)average->champ.genes / (double)successes : 0) << std::endl
+        << "Average Evals: " << (successes > 0 ? (double)average->champ.evals / (double)successes : 0) << std::endl
+        << "Average Champ Fit: " << (successes > 0 ? (double)average->champ.fitness / (double)successes : 0) << std::endl
+        << "Average Species Count: " << (successes > 0 ? (double)average->avg_spec_count / (double)successes : 0) << std::endl;
+}
 
 int epoch(
     NEAT::Population* pop, 
@@ -33,6 +61,11 @@ int epoch(
 ) {
     std::vector<NEAT::Organism*>::iterator curorg;
     std::vector<NEAT::Species*>::iterator curspecies;
+
+    if (champ_data) {
+        champ_data->id = -1;
+        champ_data->fitness = -1;
+    }
 
     // Evaluate each organism with the primary evaluation function
     for (curorg=pop->organisms.begin(); curorg != pop->organisms.end(); ++curorg) {
@@ -80,12 +113,13 @@ int epoch(
     int winner_count = 0;
     for (curorg=pop->organisms.begin(); curorg != pop->organisms.end(); ++curorg) {
         if ((*curorg)->winner) {
-            // Get first winner
-            if (winner_count == 0 && champ_data) {
+            // Get best winner
+            if (champ_data && (*curorg)->fitness > champ_data->fitness) {
                 champ_data->id = (*curorg)->gnome->genome_id;
                 champ_data->evals = NEAT::pop_size*(generation-1) + champ_data->id;
                 champ_data->genes = (*curorg)->gnome->extrons();
                 champ_data->nodes = (*curorg)->gnome->nodes.size();
+                champ_data->fitness = (*curorg)->fitness;
             }
             // Increment winner count
             ++winner_count;
@@ -123,7 +157,7 @@ void do_run(
     int run,
     int max_gens, 
     const NEAT::Genome* start_genome, 
-    ChampData* const champ,
+    RunData* const run_data,
     evaluatefunc prim_eval,
     evaluatefunc secn_eval,
     evaldatainit init_eval_data,
@@ -163,6 +197,7 @@ void do_run(
     bool found_winner = false;
     int spec_count = 0;
     int gen;
+    ChampData* champ_data = (run_data ? &(run_data->champ) : nullptr);
 
     std::cout << "RUN #" << run << " Started..." << std::endl;
     for (gen = 1; gen <= max_gens; ++gen) {
@@ -170,8 +205,10 @@ void do_run(
         sprintf(gen_filen, "gen_%d", gen);
 
         // Record and break if a winner is found
-        if (0 < epoch(pop, gen, full_path, champ, prim_eval, secn_eval, eval_data)) {
+        if (0 < epoch(pop, gen, full_path, champ_data, prim_eval, secn_eval, eval_data)) {
             found_winner = true;
+            if (run_data)
+                run_data->success = true;
         }
 
         #ifndef DISABLE_RUN_STATOUT
@@ -200,36 +237,16 @@ void do_run(
         if (found_winner) break;
     }
 
-    #ifndef DISABLE_RUN_STATOUT
-        // Write run result to run statout file
-        if (run_statout) {
-            run_statout << std::endl;
-            if (found_winner) {
-                run_statout << "CHAMP ID:    " << champ->id << std::endl;
-                run_statout << "CHAMP NODES: " << champ->nodes << std::endl;
-                run_statout << "CHAMP GENES: " << champ->genes << std::endl;
-                run_statout << "CHAMP EVALS: " << champ->evals << std::endl;
-            }
-            else {
-                run_statout << "FAILURE" << std::endl;
-            }
-            run_statout << "AVG SPECIES COUNT: " << (double)spec_count / (double)gen << std::endl;
-        }
+    if (run_data) {
+        run_data->avg_spec_count = (double)spec_count / (double)gen;
 
-        // Close run statout
-        run_statout.close();
-    #endif
-
-    // Display run winner stats
-    std::cout << "RUN #" << run << " FINISHED" << std::endl;
-    if (found_winner)
-        std::cout
-            << "\tWinner Nodes: " << champ->nodes << std::endl
-            << "\tWinner Genes: " << champ->genes << std::endl
-            << "\tWinner Evals: " << champ->evals << std::endl;
-    else
-        std::cout << "\tFAILED" << std::endl;
-    std::cout << "\tAverage Species Count: " << (double)spec_count / (double)gen << std::endl;
+        #ifndef DISABLE_RUN_STATOUT
+            // Write run result to run statout file
+            printRun(run_statout, run_data);
+            // Close run statout
+            run_statout.close();
+        #endif
+    }
 
     if (init_eval_data) init_eval_data(eval_data);
     if (ppop)
@@ -311,11 +328,11 @@ NEAT::Population* do_experiment(
     // Main data
     NEAT::Population* pop = nullptr;
     // ** replace with malloc perchance?
-    ChampData champs[NEAT::num_runs]; memset(champs, 0, NEAT::num_runs * sizeof(ChampData));
-    ChampData aggregate_champs;
+    RunData runs[NEAT::num_runs]; memset(runs, 0, NEAT::num_runs * sizeof(RunData));
+    RunData aggregate_runs;
     int successes = 0;
-    int spec_count = 0;
     int gen = 1;
+    int completed = 0;
 
 
     std::cout << "\nBEGINNING EXPERIMENT\n" << std::endl;
@@ -345,6 +362,14 @@ NEAT::Population* do_experiment(
                 if (threads[i].done) {
                     // Delete population if applicable
                     if (threads[i].pop != nullptr) {
+                        // Display run winner stats
+                        printRun(std::cout, &(runs[threads[i].run-1]));
+
+                        // Display experiment progress
+                        ++completed;
+                        std::cout << "[" << completed << " / " << NEAT::num_runs << " runs complete]" << std::endl;
+
+                        // Delete population
                         delete threads[i].pop;
                         threads[i].pop = nullptr;
                     }
@@ -354,6 +379,10 @@ NEAT::Population* do_experiment(
                     threads[i].done = false;
                     // threads[i].start_genome = start_genome->duplicate(1);
                     threads[i].pop = nullptr;
+
+                    // Init run data
+                    RunData* run_data = &runs[run-1];
+                    run_data->num = run;
                     
                     // Spin up a new thread
                     threads[i].t = std::thread(do_run,
@@ -361,7 +390,7 @@ NEAT::Population* do_experiment(
                         run, 
                         max_gens, 
                         threads[i].start_genome, 
-                        &champs[run-1], 
+                        run_data, 
                         prim_eval, 
                         secn_eval, 
                         init_eval_data,
@@ -390,10 +419,20 @@ NEAT::Population* do_experiment(
                 }
                 // If the thread just finished
                 else if (threads[i].run != -1) {
-                    // Delete population (except for last run)
-                    if (threads[i].pop != nullptr && run != NEAT::num_runs) {
-                        delete threads[i].pop;
-                        threads[i].pop = nullptr;
+                    // End run
+                    if (threads[i].pop != nullptr) {
+                        // Display run winner stats
+                        printRun(std::cout, &(runs[threads[i].run-1]));
+
+                        // Display experiment progress
+                        ++completed;
+                        std::cout << "[" << completed << " / " << NEAT::num_runs << " runs complete]" << std::endl;
+
+                        // Delete population (except for last)
+                        if (run != NEAT::num_runs) {
+                            delete threads[i].pop;
+                            threads[i].pop = nullptr;
+                        }
                     }
 
                     threads[i].run = -1;
@@ -424,7 +463,7 @@ NEAT::Population* do_experiment(
                 run, 
                 max_gens, 
                 start_genome, 
-                &champs[run-1], 
+                &runs[run-1], 
                 prim_eval, 
                 secn_eval, 
                 init_eval_data,
@@ -436,51 +475,24 @@ NEAT::Population* do_experiment(
 
     // Per-run stats
     for (int run = 0; run < NEAT::num_runs; ++run) {
-        bool found_winner = champs[run].evals > 0;
+        printRun(main_statout, &runs[run]);
 
-        // Write run result to main statout file
-        if (main_statout) {
-            main_statout << "RUN #" << run+1 << std::endl;
-            if (found_winner) {
-                main_statout << "\tCHAMP ID:    " << champs[run].id << std::endl;
-                main_statout << "\tCHAMP NODES: " << champs[run].nodes << std::endl;
-                main_statout << "\tCHAMP GENES: " << champs[run].genes << std::endl;
-                main_statout << "\tCHAMP EVALS: " << champs[run].evals << std::endl;
-            }
-            else {
-                main_statout << "\tFAILURE" << std::endl; 
-            }
-            main_statout << "\tAVG SPECIES COUNT: " << (double)spec_count / (double)gen << std::endl;
-        }
-
-
-        if (found_winner) {
-            aggregate_champs.evals += champs[run].evals;
-            aggregate_champs.genes += champs[run].genes;
-            aggregate_champs.nodes += champs[run].nodes;
+        if (runs[run].success) {
+            aggregate_runs.champ.evals += runs[run].champ.evals;
+            aggregate_runs.champ.genes += runs[run].champ.genes;
+            aggregate_runs.champ.nodes += runs[run].champ.nodes;
+            aggregate_runs.champ.fitness += runs[run].champ.fitness;
+            aggregate_runs.avg_spec_count += runs[run].avg_spec_count;
             ++successes;
         }
     }
 
-    // Write aggregate stats to main statout file
-    main_statout << std::endl
-        << "Failures: " << (NEAT::num_runs - successes) << " out of " << NEAT::num_runs
-            << " (failrate = " << (double)(NEAT::num_runs-successes) / (double)NEAT::num_runs << ")"<< std::endl
-        << "Average Nodes: " << (successes > 0 ? (double)aggregate_champs.nodes / (double)successes : 0) << std::endl
-        << "Average Genes: " << (successes > 0 ? (double)aggregate_champs.genes / (double)successes : 0) << std::endl
-        << "Average Evals: " << (successes > 0 ? (double)aggregate_champs.evals / (double)successes : 0) << std::endl;
-    
     // Close main statout file
+    printExperiment(main_statout, &aggregate_runs, successes);
     main_statout.close();
-
     // Display aggregate stats
-    std::cout
-        << "Failures: " << (NEAT::num_runs - successes) << " out of " << NEAT::num_runs
-            << " (failrate = " << (double)(NEAT::num_runs-successes) / (double)NEAT::num_runs << ")"<< std::endl
-        << "Average Nodes: " << (successes > 0 ? (double)aggregate_champs.nodes / (double)successes : 0) << std::endl
-        << "Average Genes: " << (successes > 0 ? (double)aggregate_champs.genes / (double)successes : 0) << std::endl
-        << "Average Evals: " << (successes > 0 ? (double)aggregate_champs.evals / (double)successes : 0) << std::endl;
-
+    printExperiment(std::cout, &aggregate_runs, successes);
+    
     // Cleanup
     delete start_genome;
     if (pop != nullptr) {
