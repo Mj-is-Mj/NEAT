@@ -12,6 +12,7 @@
 #include "species.h"
 #include "debug.h"
 
+#include <iomanip>
 #include <chrono>
 #include <cstdio>
 #include <iostream>
@@ -331,14 +332,13 @@ NEAT::Population* do_experiment(
     RunData runs[NEAT::num_runs]; memset(runs, 0, NEAT::num_runs * sizeof(RunData));
     RunData aggregate_runs;
     int successes = 0;
-    int gen = 1;
     int completed = 0;
 
 
     std::cout << "\nBEGINNING EXPERIMENT\n" << std::endl;
 
     // Multi-threaded
-    // thread_count = std::min(thread_count, NEAT::num_runs);
+    thread_count = std::min(thread_count, NEAT::num_runs);
     if (thread_count > 1) {
         struct ThreadData {
             std::thread t;
@@ -470,6 +470,7 @@ NEAT::Population* do_experiment(
                 nullptr,
                 &pop
             );
+            printRun(std::cout, &runs[run-1]);
         }
     }
 

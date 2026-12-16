@@ -52,7 +52,6 @@ int main(int argc, char *argv[]) {
 
   //list<NNode*> nodelist;
 
-  int pause;
   char* exp_dir = nullptr;
 
   NEAT::Population *p = nullptr;
@@ -116,6 +115,7 @@ int main(int argc, char *argv[]) {
   cout<<"3 - 2-pole balancing, no velocity info provided (non-markov)"<<endl;
   cout<<"4 - XOR"<<endl;
   cout<<"5 - Timer"<<endl;
+  cout<<"6 - Sequential Operators"<<endl;
   cout<<"Number: ";
 
   cin>>choice;
@@ -142,6 +142,9 @@ int main(int argc, char *argv[]) {
       break;
     case 5:
       p = do_experiment(250, (exp_dir ? exp_dir : "exp_timer"), "timerstartgenes",  Timer::evaluate_timer, nullptr, Timer::get_timer_lengths);
+      break;
+    case 6:
+      p = do_experiment(250, (exp_dir ? exp_dir : "exp_seq"), "sequential2startgenes",  SequentialOps::evaluate_seq_ops, nullptr, SequentialOps::create_operations);
       break;
     default:
       cout<<"Not an available option."<<endl;

@@ -184,7 +184,7 @@ bool NEAT::load_neat_params(const char *filename, bool output) {
             line_ss >> NEAT::nodetrait_mut_sig;
         else if (streql(curword, "weight_mut_power"))
             line_ss >> NEAT::weight_mut_power;
-        else if (streql(curword, "recur_prob"))
+        else if (streql(curword, "recur_prob")) // ** THIS PARAMETER IS OBSOLETE
             line_ss >> NEAT::recur_prob;
         else if (streql(curword, "disjoint_coeff"))
             line_ss >> NEAT::disjoint_coeff;
