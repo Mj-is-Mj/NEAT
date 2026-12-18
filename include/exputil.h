@@ -30,7 +30,7 @@ struct RunData {
     int num;
     bool success;
 
-    RunData() : champ(), avg_spec_count(0) {}
+    RunData() : champ(), avg_spec_count(0), num(0), success(false) {}
 };
 
 int epoch(

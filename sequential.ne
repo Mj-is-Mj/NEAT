@@ -30,4 +30,4 @@ newlink_tries 20
 print_every 5
 babies_stolen 0
 num_runs 1
-# activation_weights RLU 1 LIN 1 SIG 1
+activation_weights RLU 1 BIN 1 LIN 1 SIG 1

@@ -93,6 +93,8 @@ population.h
 neat            : Main executable (must execute "make" to produce this file)
 species.cpp     : Species class definitions
 species.h
+stateproblems.cpp : State-information related problesm
+stateproblesm.h
 statout         : Stat file output after some experiments
 test.ne         : Sample parameter file
 trait.cpp       : Trait class definitions

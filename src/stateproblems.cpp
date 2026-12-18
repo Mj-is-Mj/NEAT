@@ -131,7 +131,7 @@ namespace SequentialOps {
         // | OperatorFlags::USE_MTPY
     );
 
-    double fitness_req = 0.80;
+    double fitness_req = 0.99;
     double recent_pred_weight = 0.5;
 
     // Non-externs

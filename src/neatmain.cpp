@@ -141,10 +141,10 @@ int main(int argc, char *argv[]) {
       // p=xor_test(100);
       break;
     case 5:
-      p = do_experiment(250, (exp_dir ? exp_dir : "exp_timer"), "timerstartgenes",  Timer::evaluate_timer, nullptr, Timer::get_timer_lengths);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_timer"), "timerstartgenes",  Timer::evaluate_timer, nullptr, Timer::get_timer_lengths);
       break;
     case 6:
-      p = do_experiment(250, (exp_dir ? exp_dir : "exp_seq"), "sequential2startgenes",  SequentialOps::evaluate_seq_ops, nullptr, SequentialOps::create_operations);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_seq"), "sequential2startgenes",  SequentialOps::evaluate_seq_ops, nullptr, SequentialOps::create_operations);
       break;
     default:
       cout<<"Not an available option."<<endl;
