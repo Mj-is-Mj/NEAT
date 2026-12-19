@@ -1,3 +1,34 @@
+# Modified by Michael Ballard as a part of his Master's Project with Dr. Confer at SUNY Polytechnic Institute
+
+## Running Existing Experiments
+
+Once you've cloned the repository and have a terminal open in the repository's root directory, the program can be built and run with:
+```
+cmake -B build
+cmake --build build
+./build/neat [parameters (*.ne) file] [optional: number of runs] [optional: results output directory] [optional: number of generations]
+```
+
+Upon running, enter the number corresponding to the desired experiment and press enter. The `pole2_markov.ne` parameters file can be used for Single-Pole Balancing, Double-Pole Balancing (with velocities), `p2nv.ne` can be used for Double-Pole Balancing (without velocities), `timer.ne` can be used for Timer, and `sequential.ne` can be used for Sequential Operators. 
+
+## Creating New Experiments
+
+`exputil.h` defines two callback function types used for defining experiments. The first is `evaluatefunc`, which takes in an organism and a pointer to any data that may be required for the evaluation function. An organism's neural network can be found at `org->net`. Its sensors can be loaded with `org->net->load_sensors(double* inputs)`. The network can be inferred with `org->net->activate()`. Outputs can be gathered from `org->net->outputs`. The next callback is `evaldatainit`, which can be used to allocate per-run data. This function is optional, and `nullptr` can be passed instead for most problems. To run an experiment, call `do_experiment(...)` from `neatmain.cpp`. The `primary_eval` parameter is what is used to evaluate all organisms, and `secondary_eval` is optional, and is used only on the champions of newly improved species. The Double-Pole Balancing problem uses a short, efficient primary evaluation, followed by a longer, more generalized secondary evaluation, and is a good example of why you might use both. 
+
+After creating your callbacks, a parameters (*.ne) file and startgenes file are both required. It should be relatively straightforward to copy and modify existing files to achieve this. For some additional clarity, the genes for a startgenes file can be defined as specified below:
+```
+genomestart [GENOME ID]
+trait [trait_ID_1] [val_1] [val_2] ... [val_8]
+trait [trait_ID_2] [val_1] ...
+node [node_ID_1] [trait_ID] [node_type: 0=neuron, 1=sensor] [node_place: 0=hidden, 1=input, 2=output, 3=bias]
+node [node_ID_2] ...
+gene [gene_ID_1] [trait_ID] [input_node_ID] [output_node_ID] [weight] [recurrent: 1/0] [innovation_num] [mutation_num] [enable: 1/0] [activation: optional: LIN=linear, SIG=sigmoid, TAN=tanh, BIN=binary_step, RLU=relu, LRL=leaky_relu]
+gene [gene_ID_2] ...
+genomeend [GENOME ID]
+```
+
+# ORIGINAL README (with slight modifications to fix now outdated information)
+
 Neuro Evolution of Augmenting Topologies
 ========================================
 
