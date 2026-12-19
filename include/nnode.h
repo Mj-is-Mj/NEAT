@@ -17,6 +17,7 @@
 #define _NNODE_H_
 
 #include <algorithm>
+#include <set>
 #include <vector>
 #include "neat.h"
 #include "trait.h"
@@ -34,10 +35,6 @@ namespace NEAT {
 		INPUT = 1,
 		OUTPUT = 2,
 		BIAS = 3
-	};
-
-	enum functype {
-		SIGMOID = 0
 	};
 
 	class Link;
@@ -155,7 +152,7 @@ namespace NEAT {
 
 		// Print the node to a file
         void  print_to_file(std::ostream &outFile);
-	void print_to_file(std::ofstream &outFile);
+		// void print_to_file(std::ofstream &outFile);
 
 		// Have NNode gain its properties from the trait
 		void derive_trait(Trait *curtrait);
@@ -177,7 +174,8 @@ namespace NEAT {
 		void Lamarck();
 
 		//Find the greatest depth starting from this neuron at depth d
-		int depth(int d,Network *mynet); 
+		int depth(int d, Network *mynet, std::set<int>* visited);
+		int depth(int d, Network* mynet);
 
 	};
 

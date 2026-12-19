@@ -102,7 +102,7 @@ namespace NEAT {
 		void print_to_filename(char *filename);
 
 		// Duplicate this Genome to create a new one with the specified id 
-		Genome *duplicate(int new_id);
+		Genome *duplicate(int new_id) const;
 
 		// For debugging: A number of tests can be run on a genome to check its
 		// integrity

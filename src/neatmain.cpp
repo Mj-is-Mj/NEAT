@@ -29,10 +29,14 @@
 //#include "experiments.h"
 //#include "neatmain.h"
 #include <iostream>
+#include <string>
 #include <vector>
 #include "neat.h"
 #include "population.h"
-#include "experiments.h"
+#include "exputil.h"
+#include "cartpole.h"
+#include "xor.h"
+#include "stateproblems.h"
 using namespace std;
 
 
@@ -48,9 +52,9 @@ int main(int argc, char *argv[]) {
 
   //list<NNode*> nodelist;
 
-  int pause;
+  char* exp_dir = nullptr;
 
-  NEAT::Population *p=0;
+  NEAT::Population *p = nullptr;
 
   /* GTKMM */
 //    myapp=new Gtk::Main(argc, argv);
@@ -62,13 +66,27 @@ int main(int argc, char *argv[]) {
       the numbers will be different every time we run.    */
   srand( (unsigned)time( NULL ) );
 
-  if (argc != 2) {
-    cerr << "A NEAT parameters file (.ne file) is required to run the experiments!" << endl;
+  if (argc < 2 || argc > 4) {
+    cerr << "Usage: ./neat [required: NEAT paramters (.ne) file] [optional: number of runs (overrides .ne specification)] [optional: experiment directory]" << endl;
+    // cerr << "A NEAT parameters file (.ne file) is required to run the experiments!" << endl;
     return -1;
+  }
+  
+  if (argc == 4) {
+    exp_dir = argv[3];
   }
 
   //Load in the params
   NEAT::load_neat_params(argv[1],true);
+
+  // Override number of runs from parameter file
+  if (argc >= 3) {
+    NEAT::num_runs = stoi(argv[2]);
+    if (NEAT::num_runs < 1) {
+      cerr << "Number of runs must be at least 1" << endl;
+      return -2;
+    }
+  }
 
   cout<<"loaded"<<endl;
   
@@ -89,12 +107,15 @@ int main(int argc, char *argv[]) {
   */
 
   int choice;
+  CartPole* thecart = nullptr;
 
   cout<<"Please choose an experiment: "<<endl;
   cout<<"1 - 1-pole balancing"<<endl;
   cout<<"2 - 2-pole balancing, velocity info provided"<<endl;
   cout<<"3 - 2-pole balancing, no velocity info provided (non-markov)"<<endl;
   cout<<"4 - XOR"<<endl;
+  cout<<"5 - Timer"<<endl;
+  cout<<"6 - Sequential Operators"<<endl;
   cout<<"Number: ";
 
   cin>>choice;
@@ -102,16 +123,28 @@ int main(int argc, char *argv[]) {
   switch ( choice )
     {
     case 1:
-      p = pole1_test(100);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole1"), "pole1startgenes", pole1_evaluate, nullptr, nullptr);
+      // p = pole1_test(100, exp_dir);
       break;
     case 2:
-      p = pole2_test(100,1);
+      thecart = new CartPole(true, 1);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2v"), "pole2startgenes1", pole2_primary_evaluate, nullptr, create_cartpole2_v);
+      // p = pole2_test(100,1, exp_dir);
       break;
     case 3:
-      p = pole2_test(100,0);
+      thecart = new CartPole(true, 0);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_pole2"), "pole2startgenes2", pole2_primary_evaluate, pole2_secondary_evaluate, create_cartpole2_nv);
+      // p = pole2_test(100,0, exp_dir);
       break;
     case 4:
-      p=xor_test(100);
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_xor"), "xorstartgenes",  xor_evaluate, nullptr, nullptr);
+      // p=xor_test(100);
+      break;
+    case 5:
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_timer"), "timerstartgenes",  Timer::evaluate_timer, nullptr, Timer::get_timer_lengths);
+      break;
+    case 6:
+      p = do_experiment(100, (exp_dir ? exp_dir : "exp_seq"), "sequential2startgenes",  SequentialOps::evaluate_seq_ops, nullptr, SequentialOps::create_operations);
       break;
     default:
       cout<<"Not an available option."<<endl;
@@ -120,6 +153,8 @@ int main(int argc, char *argv[]) {
 
   if (p)
     delete p;
+  if (thecart)
+    delete thecart;
 
   return(0);
  

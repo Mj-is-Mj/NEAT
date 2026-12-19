@@ -67,6 +67,8 @@ namespace NEAT {
 	extern int newlink_tries;  // Number of tries mutate_add_link will attempt to find an open link 
 	extern int print_every; // Tells to print population to file every n generations 
 	extern int babies_stolen; // The number of babies to siphon off to the champions 
+	extern int activation_weights[]; // The weights for each activation function (will use default if total = 0)
+	extern int activation_weight_sum; // The total weights for all activation functions
 
 	extern int num_runs; //number of times to run experiment
 
@@ -92,7 +94,6 @@ namespace NEAT {
         return rand() / (double) RAND_MAX;        
     }
 
-
 	// SIGMOID FUNCTION ********************************
 	// This is a signmoidal activation function, which is an S-shaped squashing function
 	// It smoothly limits the amplitude of the output of a neuron to between 0 and 1
@@ -109,6 +110,40 @@ namespace NEAT {
 	// When not right-shifted, the steepened slope is closest to a linear
 	// ascent as possible between -0.5 and 0.5
 	extern double fsigmoid(double,double,double);
+
+	// activation function type
+	enum functype {
+		// Basic
+		IDENTITY, // (-inf, inf), i.e. "do nothing"
+
+		SIGMOID, // (0,1)
+		TANH, // (-1,1)
+
+		RELU, // [0,inf)
+		LEAKY_RELU, // (-inf,inf)
+
+		BINARY, // {0,1}
+
+		ACTIVATION_TYPE_COUNT, // Not a function
+	};
+
+	struct funcname { const char* const full; const char* const shorthand; };
+	extern funcname funcnames[];
+
+	const functype DEFAULT_ACTIVATION = SIGMOID;
+
+	// Binary activation
+	inline double binary(double x) { return x < 0 ? 0 : 1; }
+	// ReLU activation function
+	inline double relu(double x) { return x < 0 ? 0 : x; }
+	// Leaky ReLU activation function
+	inline double leaky_relu(double x, double a) { return x < 0 ? a*x : x; }
+	// Sigmoid defined above as `fsigmoid`
+	/* double fsigmoid(...) */
+	// Tanh activation function
+	double tanh(double x);
+
+	double activate(double x, functype a);
 
 	// Hebbian Adaptation Function
 	// Based on equations in Floreano & Urzelai 2000

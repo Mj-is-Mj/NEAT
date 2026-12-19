@@ -14,13 +14,16 @@
    limitations under the License.
 */
 #include "population.h"
+
 #include "organism.h"
+#include "debug.h"
+
 #include <iostream>
 #include <sstream>
 #include <fstream>
 using namespace NEAT;
 
-Population::Population(Genome *g,int size) {
+Population::Population(const Genome *g,int size) {
 	winnergen=0;
 	highest_fitness=0.0;
 	highest_last_changed=0;
@@ -127,7 +130,7 @@ Population::Population(const char *filename) {
             std::stringstream ss(curline);
 			//strcpy(curword, NEAT::getUnit(curline, 0, delimiters));
             ss >> curword;
-            //std::cout << curline << std::endl;
+            //DEBUG1(std::cout << curline << std::endl);
 
 			//Check for next
 			if (strcmp(curword,"genomestart")==0) 
@@ -266,7 +269,7 @@ bool Population::clone(Genome *g,int size, float power) {
 	return true;
 }
 
-bool Population::spawn(Genome *g,int size) {
+bool Population::spawn(const Genome *g,int size) {
 	int count;
 	Genome *new_genome;
 	Organism *new_organism;
@@ -354,6 +357,8 @@ bool Population::speciate() {
 
 bool Population::print_to_file_by_species(char *filename) {
 
+  #ifndef DISABLE_GEN_FILEOUT
+
   std::vector<Species*>::iterator curspecies;
 
   std::ofstream outFile(filename,std::ios::out);
@@ -371,6 +376,8 @@ bool Population::print_to_file_by_species(char *filename) {
   }
 
   outFile.close();
+
+  #endif
 
   return true;
 
@@ -491,8 +498,8 @@ bool Population::epoch(int generation) {
 		(*curspecies)->obliterate=true;
 
 
-	std::cout<<"Number of Species: "<<num_species<<std::endl;
-	std::cout<<"compat_thresh: "<<compat_threshold<<std::endl;
+	DEBUG1(std::cout<<"Number of Species: "<<num_species<<std::endl);
+	// DEBUG1(std::cout<<"compat_thresh: "<<compat_threshold<<std::endl);
 
 	//Use Species' ages to modify the objective fitness of organisms
 	// in other words, make it more fair for younger species
@@ -512,7 +519,7 @@ bool Population::epoch(int generation) {
 		total+=(*curorg)->fitness;
 	}
 	overall_average=total/total_organisms;
-	std::cout<<"Generation "<<generation<<": "<<"overall_average = "<<overall_average<<std::endl;
+	DEBUG1(std::cout<<"Generation "<<generation<<": "<<"overall_average = "<<overall_average<<std::endl);
 
 	//Now compute expected number of offspring for each individual organism
 	for(curorg=organisms.begin();curorg!=organisms.end();++curorg) {
@@ -571,7 +578,7 @@ bool Population::epoch(int generation) {
 	for(curspecies=sorted_species.begin();curspecies!=sorted_species.end();++curspecies) {
 
 		//Print out for Debugging/viewing what's going on 
-		std::cout<<"orig fitness of Species"<<(*curspecies)->id<<"(Size "<<(*curspecies)->organisms.size()<<"): "<<(*((*curspecies)->organisms).begin())->orig_fitness<<" last improved "<<((*curspecies)->age-(*curspecies)->age_of_last_improvement)<<std::endl;
+		DEBUG2(std::cout<<"orig fitness of Species #"<<(*curspecies)->id<<" (Size "<<(*curspecies)->organisms.size()<<"): "<<(*((*curspecies)->organisms).begin())->orig_fitness<<" last improved "<<((*curspecies)->age-(*curspecies)->age_of_last_improvement)<<std::endl);
 	}
 
 	//Check for Population-level stagnation
@@ -581,11 +588,11 @@ bool Population::epoch(int generation) {
 		highest_fitness) {
 			highest_fitness=((*(((*curspecies)->organisms).begin()))->orig_fitness);
 			highest_last_changed=0;
-			std::cout<<"NEW POPULATION RECORD FITNESS: "<<highest_fitness<<std::endl;
+			DEBUG1(std::cout<<"NEW POPULATION RECORD FITNESS: "<<highest_fitness<<std::endl);
 		}
 	else {
 		++highest_last_changed;
-		std::cout<<highest_last_changed<<" generations since last population fitness record: "<<highest_fitness<<std::endl;
+		DEBUG2(std::cout<<highest_last_changed<<" generations since last population fitness record: "<<highest_fitness<<std::endl);
 	}
 
 
@@ -810,7 +817,7 @@ bool Population::epoch(int generation) {
 
 	//KENHACK                                                                      
 	//		for(std::vector<Species*>::iterator curspecies2=species.begin();curspecies2!=species.end();++curspecies2) {
-	//		  std::cout<<"PRE in repro specloop SPEC EXISTING number "<<(*curspecies2)->id<<std::endl;
+	//		  DEBUG2(std::cout<<"PRE in repro specloop SPEC EXISTING number "<<(*curspecies2)->id<<std::endl);
 	//	}
 
 	//	(*curspecies)->reproduce(generation,this,sorted_species);
@@ -852,7 +859,7 @@ bool Population::epoch(int generation) {
 	  //Remove the organism from its Species
 	  ((*curorg)->species)->remove_org(*curorg);
 
-	  //std::cout<<"deleting org # "<<(*curorg)->gnome->genome_id<<std::endl;
+	  //DEBUG3(std::cout<<"deleting org # "<<(*curorg)->gnome->genome_id<<std::endl);
 
 	  //Delete the organism from memory
 	  delete (*curorg);
@@ -861,12 +868,12 @@ bool Population::epoch(int generation) {
 	  deadorg=curorg;
 	  ++curorg;
 	  
-	  //std::cout<<"next org #  "<<(*curorg)->gnome->genome_id<<std::endl;
+	  //DEBUG3(std::cout<<"next org #  "<<(*curorg)->gnome->genome_id<<std::endl);
 
 	  //Remove the organism from the master list
 	  curorg=organisms.erase(deadorg);
 
-	  //std::cout<<"nnext org # "<<(*curorg)->gnome->genome_id<<std::endl;
+	  //DEBUG3(std::cout<<"nnext org # "<<(*curorg)->gnome->genome_id<<std::endl);
 
 	}
 
@@ -954,4 +961,22 @@ bool Population::rank_within_species() {
 	}
 
 	return true;
+}
+
+
+Organism* Population::get_champ() {
+	Organism* champ = nullptr;
+	Organism* next = nullptr;
+
+	// Get champ from each species, take the best champion from all
+	for(auto curspecies=species.begin();curspecies!=species.end();++curspecies) {
+		if (champ == nullptr)
+			champ = (*curspecies)->get_champ();
+
+		next = (*curspecies)->get_champ();
+		if (next->fitness > champ->fitness)
+			champ = next;
+	}
+
+	return champ;
 }

@@ -14,9 +14,14 @@
    limitations under the License.
 */
 #include "nnode.h"
+
+#include "debug.h"
+
 #include <iostream>
 #include <sstream>
 using namespace NEAT;
+
+#define MAX_NETWORK_DEPTH 100
 
 NNode::NNode(nodetype ntype,int nodeid) {
 	active_flag=false;
@@ -28,7 +33,7 @@ NNode::NNode(nodetype ntype,int nodeid) {
 	type=ntype; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=nodeid;
-	ftype=SIGMOID;
+	ftype=DEFAULT_ACTIVATION;
 	nodetrait=0;
 	gen_node_label=HIDDEN;
 	dup=0;
@@ -48,7 +53,7 @@ NNode::NNode(nodetype ntype,int nodeid, nodeplace placement) {
 	type=ntype; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=nodeid;
-	ftype=SIGMOID;
+	ftype=DEFAULT_ACTIVATION;
 	nodetrait=0;
 	gen_node_label=placement;
 	dup=0;
@@ -60,6 +65,7 @@ NNode::NNode(nodetype ntype,int nodeid, nodeplace placement) {
 
 NNode::NNode(NNode *n,Trait *t) {
 	active_flag=false;
+	activesum=0; // Added by Mj, not sure why this wasn't set to 0
 	activation=0;
 	output=0;
 	last_activation=0;
@@ -67,7 +73,7 @@ NNode::NNode(NNode *n,Trait *t) {
 	type=n->type; //NEURON or SENSOR type
 	activation_count=0; //Inactive upon creation
 	node_id=n->node_id;
-	ftype=SIGMOID;
+	ftype=n->ftype;
 	nodetrait=0;
 	gen_node_label=n->gen_node_label;
 	dup=0;
@@ -103,6 +109,39 @@ NNode::NNode (const char *argline, std::vector<Trait*> &traits) {
 
     int nodety, nodepl;
     ss >> node_id >> traitnum >> nodety >> nodepl;
+
+	char aftypestr[8] = {0};
+
+	// Use default if no activation function provided	
+	if (!(ss >> aftypestr)) {
+		ftype = NEAT::DEFAULT_ACTIVATION;
+	}
+	// Otherwise, get corresponding activation
+	else {
+		#define streql(a,b) (0 == strcmp(a,b))
+
+		// Find activation ID
+		int aftype = -1;
+		for (int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i) {
+			if (streql(aftypestr, NEAT::funcnames[i].shorthand)) {
+				aftype = i;
+				break;
+			}
+		}
+
+		// If invalid, exit
+		if (aftype < 0) {
+			DEBUG0(std::cout << "Unknown activation function type: " << aftypestr << std::endl);
+			DEBUG0(std::cout << "See `NEAT::funcnames` for list of fullnames and shorthands" << std::endl);
+			exit(1);
+		}
+
+		// Set activation function type
+		ftype = (NEAT::functype)aftype;
+
+		#undef streql
+	}
+	
     type = (nodetype)nodety;
     gen_node_label = (nodeplace)nodepl;
 
@@ -262,25 +301,25 @@ void NNode::flushback_check(std::vector<NNode*> &seenlist) {
 	if (!(type==SENSOR)) {
 
 
-		//std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
-		//std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
+		//DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 
 		if (activation_count>0) {
-			std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
 		}
 
 		if (activation>0) {
-			std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
 		}
 
 		if (last_activation>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
 		}
 
 		if (last_activation2>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 		}
 
 		for(curlink=innodes.begin();curlink!=innodes.end();++curlink) {
@@ -296,26 +335,26 @@ void NNode::flushback_check(std::vector<NNode*> &seenlist) {
 		//Flush_check the SENSOR
 
 
-		std::cout<<"sALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has activation  "<<activation<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
-		std::cout<<"sALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has activation  "<<activation<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
+		DEBUG0(std::cout<<"sALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 
 
 		if (activation_count>0) {
-			std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation count "<<activation_count<<std::endl);
 		}
 
 		if (activation>0) {
-			std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has activation  "<<activation<<std::endl);
 		}
 
 		if (last_activation>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation  "<<last_activation<<std::endl);
 		}
 
 		if (last_activation2>0) {
-			std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl;
+			DEBUG0(std::cout<<"ALERT: "<<this<<" has last_activation2  "<<last_activation2<<std::endl);
 		}
 
 	}
@@ -363,48 +402,51 @@ void NNode::activate_override() {
 }
 
 
-void NNode::print_to_file(std::ofstream &outFile) {
+void NNode::print_to_file(std::ostream &outFile) {
   outFile<<"node "<<node_id<<" ";
   if (nodetrait!=0) outFile<<nodetrait->trait_id<<" ";
   else outFile<<"0 ";
   outFile<<type<<" ";
-  outFile<<gen_node_label<<std::endl;
+  outFile<<gen_node_label << " ";
+  outFile<<NEAT::funcnames[ftype].shorthand;
+  
+  outFile<<std::endl;
 }
 
 
-void NNode::print_to_file(std::ostream &outFile) {
-	//outFile<<"node "<<node_id<<" ";
-	//if (nodetrait!=0) outFile<<nodetrait->trait_id<<" ";
-	//else outFile<<"0 ";
-	//outFile<<type<<" ";
-	//outFile<<gen_node_label<<std::endl;
+// void NNode::print_to_file(std::ostream &outFile) {
+// 	//outFile<<"node "<<node_id<<" ";
+// 	//if (nodetrait!=0) outFile<<nodetrait->trait_id<<" ";
+// 	//else outFile<<"0 ";
+// 	//outFile<<type<<" ";
+// 	//outFile<<gen_node_label<<std::endl;
 
-	char tempbuf[128];
-	sprintf(tempbuf, "node %d ", node_id);
-	outFile << tempbuf;
+// 	char tempbuf[128];
+// 	sprintf(tempbuf, "node %d ", node_id);
+// 	outFile << tempbuf;
 
-	if (nodetrait != 0) {
-		char tempbuf2[128];
-		sprintf(tempbuf2, "%d ", nodetrait->trait_id);
-		outFile << tempbuf2;
-	}
-	else outFile << "0 ";
+// 	if (nodetrait != 0) {
+// 		char tempbuf2[128];
+// 		sprintf(tempbuf2, "%d ", nodetrait->trait_id);
+// 		outFile << tempbuf2;
+// 	}
+// 	else outFile << "0 ";
 
-	char tempbuf2[128];
-	sprintf(tempbuf2, "%d %d\n", type, gen_node_label);
-	outFile << tempbuf2;
-}
+// 	char tempbuf2[128];
+// 	sprintf(tempbuf2, "%d %d\n", type, gen_node_label);
+// 	outFile << tempbuf2;
+// }
 
 //Find the greatest depth starting from this neuron at depth d
-int NNode::depth(int d, Network *mynet) {
+int NNode::depth(int d, Network *mynet, std::set<int>* visited) {
   std::vector<Link*> innodes=this->incoming;
   std::vector<Link*>::iterator curlink;
   int cur_depth; //The depth of the current node
   int max=d; //The max depth
 
-  if (d>100) {
-    //std::cout<<mynet->genotype<<std::endl;
-    //std::cout<<"** DEPTH NOT DETERMINED FOR NETWORK WITH LOOP"<<std::endl;
+  if (d>MAX_NETWORK_DEPTH) {
+    //DEBUG0(std::cout<<mynet->genotype<<std::endl);
+    //DEBUG0(std::cout<<"** DEPTH NOT DETERMINED FOR NETWORK WITH LOOP"<<std::endl);
     return 10;
   }
 
@@ -415,12 +457,34 @@ int NNode::depth(int d, Network *mynet) {
   else {
 
     for(curlink=innodes.begin();curlink!=innodes.end();++curlink) {
-      cur_depth=((*curlink)->in_node)->depth(d+1,mynet);
-      if (cur_depth>max) max=cur_depth;
+		#ifndef DISABLE_DEPT_OPTIM
+		// Try to insert new node id
+		auto res = visited->insert((*curlink)->in_node->node_id);
+		// If already visited, skip
+		if (!res.second)
+			break;
+		#endif
+
+		// Recurse into this node
+		cur_depth = ((*curlink)->in_node)->depth(d+1,mynet,visited);
+		if (cur_depth > max)
+			max = cur_depth;
+	
+		#ifndef DISABLE_DEPT_OPTIM
+		// Remove from visited list
+		visited->erase((*curlink)->in_node->node_id);
+		#endif
     }
   
     return max;
 
   } //end else
 
+}
+
+int NNode::depth(int d, Network *mynet) {
+	std::set<int>* visited = new std::set<int>;
+	int maxd = depth(d, mynet, visited);
+	delete visited;
+	return maxd;
 }

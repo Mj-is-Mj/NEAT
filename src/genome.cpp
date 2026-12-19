@@ -122,7 +122,7 @@ Genome::Genome(int id, std::ifstream &iFile) {
 	//Loop until file is finished, parsing each line
 	while (!done) {
 
-        //std::cout << curline << std::endl;
+        //DEBUG2(std::cout << curline << std::endl);
 
 		if (curwordnum > wordcount || wordcount == 0) {
 			iFile.getline(curline, sizeof(curline));
@@ -136,8 +136,15 @@ Genome::Genome(int id, std::ifstream &iFile) {
 
 		//printf(curword);
 		//printf(" test\n");
+
+		// If comment, skip
+		if (curline[0] == '#') {
+			wordcount = 0;
+			continue;
+		}
+
 		//Check for end of Genome
-		if (strcmp(curword,"genomeend")==0) {
+		else if (strcmp(curword,"genomeend")==0) {
 			//strcpy(curword, NEAT::getUnit(curline, curwordnum++, delimiters));
             ss >> curword;
 			int idcheck = atoi(curword);
@@ -206,14 +213,14 @@ Genome::Genome(int id, std::ifstream &iFile) {
 			curwordnum = wordcount + 1;
 
             ss.getline(argline, 1024);
-            //std::cout << "New gene: " << ss.str() << std::endl;
+            //DEBUG2(std::cout << "New gene: " << ss.str() << std::endl);
 			//Allocate the new Gene
             newgene=new Gene(argline,traits,nodes);
 
 			//Add the gene to the genome
 			genes.push_back(newgene);
 
-            //std::cout<<"Added gene " << newgene << std::endl;
+            //DEBUG2(std::cout<<"Added gene " << newgene << std::endl);
 		}
 
 	}
@@ -311,7 +318,7 @@ Genome::Genome(int new_id,int i, int o, int n,int nmax, bool r, double linkprob)
 	//Step through the connection matrix, creating connection genes
 	cmp=cm;
 	count=0;
-	for(col=1;col<=totalnodes;col++)
+	for(col=1;col<=totalnodes;col++) {
 		for(row=1;row<=totalnodes;row++) {
 			//Only try to create a link if it is in the matrix
 			//and not leading into a sensor
@@ -374,9 +381,9 @@ Genome::Genome(int new_id,int i, int o, int n,int nmax, bool r, double linkprob)
 				count++; //increment gene counter	    
 				cmp++;
 		}
+	}
 
-		delete [] cm;
-
+	delete [] cm;
 }
 
 
@@ -663,9 +670,14 @@ Network *Genome::genesis(int id) {
 	for(curnode=nodes.begin();curnode!=nodes.end();++curnode) {
 		newnode=new NNode((*curnode)->type,(*curnode)->node_id);
 
-		//Derive the node parameters from the trait pointed to
+		// Derive the node parameters from the trait pointed to
 		curtrait=(*curnode)->nodetrait;
 		newnode->derive_trait(curtrait);
+
+		// I don't fully understand why there isn't a more proper copy constructure
+		// used above, but I'll just copy the ftype manually to avoid
+		// accidentally modifying additional behaviour. 
+		newnode->ftype = (*curnode)->ftype;
 
 		//Check for input or output designation of node
 		if (((*curnode)->gen_node_label)==INPUT) 
@@ -739,10 +751,10 @@ bool Genome::verify() {
 
 	//cout<<"Verifying Genome id: "<<this->genome_id<<endl;
 
-	if (this==0) {
-		//cout<<"ERROR GENOME EMPTY"<<endl;
-		//cin>>pause;
-	}
+	// if (this==nullptr) {
+	// 	DEBUG3(std::cout<<"ERROR GENOME EMPTY"<<endl);
+	// 	std::cin>>pause;
+	// }
 
 	//Check each gene's nodes
 	for(curgene=genes.begin();curgene!=genes.end();++curgene) {
@@ -922,16 +934,16 @@ double Genome::get_last_gene_innovnum() {
 	return ((*(genes.end() - 1))->innovation_num)+1;
 }
 
-Genome *Genome::duplicate(int new_id) {
+Genome *Genome::duplicate(int new_id) const {
 	//Collections for the new Genome
 	std::vector<Trait*> traits_dup;
 	std::vector<NNode*> nodes_dup;
 	std::vector<Gene*> genes_dup;
 
 	//Iterators for the old Genome
-	std::vector<Trait*>::iterator curtrait;
-	std::vector<NNode*>::iterator curnode;
-	std::vector<Gene*>::iterator curgene;
+	std::vector<Trait*>::const_iterator curtrait;
+	std::vector<NNode*>::const_iterator curnode;
+	std::vector<Gene*>::const_iterator curgene;
 
 	//New item pointers
 	Trait *newtrait;
@@ -1262,7 +1274,7 @@ void Genome::mutate_link_weights(double power,double rate,mutator mut_type) {
 			//randnum=gaussrand();
 
 			randnum=randposneg()*randfloat()*power*powermod;
-            //std::cout << "RANDOM: " << randnum << " " << randposneg() << " " << randfloat() << " " << power << " " << powermod << std::endl;
+            //DEBUG3(std::cout << "RANDOM: " << randnum << " " << randposneg() << " " << randfloat() << " " << power << " " << powermod << std::endl);
 			if (mut_type==GAUSSIAN) {
 				randchoice=randfloat();
 				if (randchoice>gausspoint)
@@ -1524,6 +1536,22 @@ bool Genome::mutate_add_node(std::vector<Innovation*> &innovs,int &curnode_id,do
 		else ++theinnov;
 	}
 
+	// Assign an activation function to the node
+	if (NEAT::activation_weight_sum != 0) {
+		int rem_weight = rand() % NEAT::activation_weight_sum;
+		for (unsigned int i = 0; i < NEAT::functype::ACTIVATION_TYPE_COUNT; ++i) {
+			rem_weight -= NEAT::activation_weights[i];
+			if (rem_weight < 0) {
+				newnode->ftype = (NEAT::functype)i;
+				break;
+			};
+		}
+	}
+	else {
+		// Activation already defaults to the default activation function.
+		// Could introduce a paramter to override the default, but nah
+	}
+
 	//Now add the new NNode and new Genes to the Genome
 	//genes.push_back(newgene1);   //Old way to add genes- may result in genes becoming out of order
 	//genes.push_back(newgene2);
@@ -1636,6 +1664,10 @@ bool Genome::mutate_add_link(std::vector<Innovation*> &innovs,double &curinnov,i
 					recurflag=phenotype->is_recur(nodep1->analogue,nodep2->analogue,count,thresh);
 
 					//ADDED: CONSIDER connections out of outputs recurrent
+					// **1 Need to investigate this:
+						// `nodepX->type` is type `enum nodetype`, which has enum values of 0 and 1.
+						// `OUTPUT` is type `enum nodeplace`, and is a constant with enum value of 2.
+						// Unless some funny business is happening, these conditions should always be false
 					if (((nodep1->type)==OUTPUT)||
 						((nodep2->type)==OUTPUT))
 						recurflag=true;
@@ -1702,6 +1734,7 @@ bool Genome::mutate_add_link(std::vector<Innovation*> &innovs,double &curinnov,i
 					recurflag=phenotype->is_recur(nodep1->analogue,nodep2->analogue,count,thresh);
 
 					//ADDED: CONSIDER connections out of outputs recurrent
+					// See **1 for confusion
 					if (((nodep1->type)==OUTPUT)||
 						((nodep2->type)==OUTPUT))
 						recurflag=true;
@@ -1961,7 +1994,7 @@ void Genome::add_gene(std::vector<Gene*> &glist,Gene *g) {
 
   double inum=g->innovation_num;
 
-  //std::cout<<"**ADDING GENE: "<<g->innovation_num<<std::endl;
+  //DEBUG3(std::cout<<"**ADDING GENE: "<<g->innovation_num<<std::endl);
 
   curgene=glist.begin();
   while ((curgene!=glist.end())&&

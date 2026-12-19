@@ -16,12 +16,13 @@
 #ifndef _POPULATION_H_
 #define _POPULATION_H_
 
-#include <cmath>
-#include <vector>
 #include "innovation.h"
 #include "genome.h"
 #include "species.h"
 #include "organism.h"
+
+#include <cmath>
+#include <vector>
 
 namespace NEAT {
 
@@ -40,7 +41,7 @@ namespace NEAT {
 		// A Population can be spawned off of a single Genome 
 		// There will be size Genomes added to the Population 
 		// The Population does not have to be empty to add Genomes 
-		bool spawn(Genome *g,int size);
+		bool spawn(const Genome *g,int size);
 
 	public:
 
@@ -93,8 +94,15 @@ namespace NEAT {
 		// Places the organisms in species in order from best to worst fitness 
 		bool rank_within_species();
 
+		// Get the champion amongst all species
+		Organism* get_champ();
+
 		// Construct off of a single spawning Genome 
-		Population(Genome *g,int size);
+		// Mj Notes: This seems to have a strange thread-safety issue
+		//   I can't discern why, but if this is to be called from multiple threads, they
+		//   should use genomes that were created/copied from outside the thread. Again, could
+		//   not tell you why, but that seems to be the case. 
+		Population(const Genome *g,int size);
 
 		// Construct off of a single spawning Genome without mutation
 		Population(Genome *g,int size, float power);
